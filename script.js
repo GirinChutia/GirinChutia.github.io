@@ -1,6 +1,15 @@
-// Progressive enhancements: scroll reveals, active nav, footer year.
+// Progressive enhancements: scroll reveals, header state, active nav, footer year.
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Stagger siblings inside lists so rows cascade in rather than appearing at once.
+document.querySelectorAll(".index, .awards, .stats").forEach((group) => {
+  [...group.children].forEach((child, i) => {
+    if (child.classList.contains("reveal")) {
+      child.style.setProperty("--delay", `${Math.min(i, 6) * 70}ms`);
+    }
+  });
+});
 
 // Reveal elements as they enter the viewport.
 const revealables = document.querySelectorAll(".reveal");
@@ -15,12 +24,19 @@ if (!reduceMotion && "IntersectionObserver" in window) {
         }
       }
     },
-    { rootMargin: "0px 0px -10% 0px", threshold: 0.08 }
+    { rootMargin: "0px 0px -8% 0px", threshold: 0.06 }
   );
-
   revealables.forEach((el) => observer.observe(el));
 } else {
   revealables.forEach((el) => el.classList.add("is-visible"));
+}
+
+// Give the header a frosted backdrop once the page has scrolled.
+const header = document.querySelector(".site-header");
+if (header) {
+  const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 8);
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
 }
 
 // Highlight the nav link for the section currently in view.
@@ -46,7 +62,6 @@ if ("IntersectionObserver" in window && sections.length) {
     },
     { rootMargin: "-45% 0px -50% 0px" }
   );
-
   sections.forEach((section) => spy.observe(section));
 }
 

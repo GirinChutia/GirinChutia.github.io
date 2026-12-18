@@ -9,8 +9,9 @@
       content="Girin Chutia is an AI engineer working on computer vision and deep learning — hackathon placements, open-source CV tooling, and published research."
     />
     <meta name="author" content="Girin Chutia" />
-    <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f1013" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="dark light" />
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Girin Chutia — AI Engineer, Computer Vision" />
@@ -21,286 +22,288 @@
     <meta property="og:url" content="https://girinchutia.github.io/" />
 
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap"
+    />
     <link rel="stylesheet" href="styles.css" />
     <script>
-      // Enables progressive-enhancement styles (scroll reveals) only when JS is available.
       document.documentElement.classList.add("js");
     </script>
   </head>
 
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="glow" aria-hidden="true"></div>
 
     <header class="site-header">
-      <a class="brand" href="#top">
-        <span class="brand-mark" aria-hidden="true">GC</span>
-        <span>Girin Chutia</span>
-      </a>
-      <nav class="site-nav" aria-label="Sections">
-        <a href="#work">Work</a>
-        <a href="#awards">Awards</a>
-        <a href="#publications">Publications</a>
-        <a class="nav-cta" href="mailto:girin.iitm@gmail.com">Contact</a>
-      </nav>
+      <div class="header-inner">
+        <a class="brand" href="#top" aria-label="Girin Chutia, back to top">
+          <span class="brand-mark" aria-hidden="true">G<em>c</em></span>
+          <span class="brand-name">Girin Chutia</span>
+        </a>
+        <nav class="site-nav" aria-label="Sections">
+          <a href="#work">Work</a>
+          <a href="#awards">Recognition</a>
+          <a href="#publications">Research</a>
+          <a class="nav-cta" href="#contact">Contact</a>
+        </nav>
+      </div>
     </header>
 
     <main id="main">
       <!-- Hero -->
       <section class="hero" id="top">
-        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> AI Engineer</p>
-        <h1>
-          Hi, I'm Girin —<br />
-          I build things that <span class="grad">see</span>.
-        </h1>
-        <p class="lead">
-          I work on computer vision and deep learning: object detection, segmentation, generative
-          models, and the tooling that makes them practical. Currently open to interesting
-          problems and collaborations.
-        </p>
-        <div class="actions">
-          <a class="btn btn-primary" href="#work">See my work</a>
-          <a class="btn btn-ghost" href="https://github.com/GirinChutia" target="_blank" rel="noopener">
-            GitHub <span aria-hidden="true">↗</span>
-          </a>
-          <a class="btn btn-ghost" href="mailto:girin.iitm@gmail.com">
-            Email <span aria-hidden="true">↗</span>
-          </a>
+        <div class="hero-meta reveal">
+          <span><span class="pulse" aria-hidden="true"></span>Open to select collaborations</span>
+          <span class="mono">AI Engineer — Computer Vision</span>
         </div>
 
-        <dl class="stats">
+        <h1 class="hero-title reveal">
+          Building systems<br />
+          that learn to
+          <span class="bbox">
+            <span class="bbox-label mono" aria-hidden="true">vision · 0.98</span>
+            <em>see.</em>
+            <span class="corner tl" aria-hidden="true"></span>
+            <span class="corner tr" aria-hidden="true"></span>
+            <span class="corner bl" aria-hidden="true"></span>
+            <span class="corner br" aria-hidden="true"></span>
+          </span>
+        </h1>
+
+        <div class="hero-foot reveal">
+          <p class="lead">
+            I'm Girin — I work on computer vision and deep learning: object detection, segmentation,
+            generative models, and the tooling that makes them practical in the real world.
+          </p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#work">
+              Selected work
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" /></svg>
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/GirinChutia" target="_blank" rel="noopener">
+              GitHub
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
+            </a>
+          </div>
+        </div>
+
+        <dl class="stats reveal">
           <div>
-            <dt>Global rank</dt>
-            <dd>6<span class="unit">/2,100+</span></dd>
+            <dt>Global rank, BMW SORDI.ai</dt>
+            <dd>6<span class="unit">/ 2,100+</span></dd>
           </div>
           <div>
             <dt>Hackathon podiums</dt>
-            <dd>2</dd>
+            <dd>02</dd>
           </div>
           <div>
-            <dt>Mean AUC</dt>
+            <dt>Mean AUC, Capsule Vision</dt>
             <dd>0.98</dd>
           </div>
           <div>
             <dt>IEEE publication</dt>
-            <dd>1</dd>
+            <dd>01</dd>
           </div>
         </dl>
       </section>
 
       <!-- Work -->
       <section class="section" id="work">
-        <div class="section-head">
-          <h2>Selected work</h2>
-          <p>Open-source projects and experiments in the computer vision sandbox.</p>
-        </div>
+        <header class="section-head reveal">
+          <span class="section-no mono">01</span>
+          <h2>Selected <em>work</em></h2>
+          <p>Open-source projects and experiments from the computer vision workbench.</p>
+        </header>
 
-        <div class="grid">
-          <article class="card reveal">
-            <h3>Stable Diffusion Fine-Tuning</h3>
-            <p>
-              Dreambooth and LoRA fine-tuning of Stable Diffusion for personalized text-to-image
-              generation, from data prep through inference.
-            </p>
-            <ul class="tags">
-              <li>Diffusion</li>
-              <li>LoRA</li>
-              <li>PyTorch</li>
-            </ul>
-            <a class="card-link" href="https://github.com/GirinChutia/StableDiffusion-FineTune-Dreambooth" target="_blank" rel="noopener">
-              View repository <span aria-hidden="true">↗</span>
-            </a>
-          </article>
-
-          <article class="card reveal">
-            <h3>Object Detection Inference Interface</h3>
-            <p>
-              A unified Python package for running inference across YOLOX, YOLOv3, YOLOv4, YOLOv6
-              and YOLOv7 without juggling five separate codebases.
-            </p>
-            <ul class="tags">
-              <li>YOLO</li>
-              <li>Python package</li>
-              <li>Tooling</li>
-            </ul>
-            <a class="card-link" href="https://github.com/GirinChutia/Object-Detection-Inference-Interface" target="_blank" rel="noopener">
-              View repository <span aria-hidden="true">↗</span>
-            </a>
-          </article>
-
-          <article class="card reveal">
-            <h3>SAM-ONNX</h3>
-            <p>
-              A lightweight pip package that brings Segment Anything (SAM) inference to projects
-              with minimal dependencies.
-            </p>
-            <ul class="tags">
-              <li>Segmentation</li>
-              <li>ONNX</li>
-              <li>Packaging</li>
-            </ul>
-            <a class="card-link" href="https://github.com/GirinChutia/SAM_ONNX/" target="_blank" rel="noopener">
-              View repository <span aria-hidden="true">↗</span>
-            </a>
-          </article>
-
-          <article class="card reveal">
-            <h3>LIVECell Semantic Segmentation</h3>
-            <p>
-              Implementation of CANet (Chained Context Aggregation Network) to segment cells in
-              microscopy images from the LIVECell dataset.
-            </p>
-            <ul class="tags">
-              <li>Segmentation</li>
-              <li>CANet</li>
-              <li>Bio-imaging</li>
-            </ul>
-            <a class="card-link" href="https://github.com/GirinChutia/LiveCell-Segmentation" target="_blank" rel="noopener">
-              View repository <span aria-hidden="true">↗</span>
-            </a>
-          </article>
-
-          <article class="card reveal">
-            <h3>Faster R-CNN on Custom COCO</h3>
-            <p>
-              A user-friendly repository for fine-tuning Faster R-CNN with torchvision on any custom
-              COCO-format dataset.
-            </p>
-            <ul class="tags">
-              <li>Detection</li>
-              <li>Faster R-CNN</li>
-              <li>COCO</li>
-            </ul>
-            <a class="card-link" href="https://github.com/GirinChutia/FasterRCNN-Torchvision-FineTuning" target="_blank" rel="noopener">
-              View repository <span aria-hidden="true">↗</span>
-            </a>
-          </article>
-
-          <article class="card reveal">
-            <h3>Indian Currency Recognition</h3>
-            <p>
-              A CNN paired with a Streamlit app to recognize Indian currency denominations, aimed at
-              assistive use and currency verification.
-            </p>
-            <ul class="tags">
-              <li>CNN</li>
-              <li>Streamlit</li>
-              <li>Assistive tech</li>
-            </ul>
-            <a class="card-link" href="https://github.com/GirinChutia/IndCurr" target="_blank" rel="noopener">
-              View repository <span aria-hidden="true">↗</span>
-            </a>
-          </article>
-        </div>
-      </section>
-
-      <!-- Awards -->
-      <section class="section" id="awards">
-        <div class="section-head">
-          <h2>Awards &amp; challenges</h2>
-          <p>Competitions where the work was measured against a global field.</p>
-        </div>
-
-        <ol class="timeline">
+        <ol class="index">
           <li class="reveal">
-            <div class="rank">6th<span>global</span></div>
-            <div class="timeline-body">
-              <h3>BMW SORDI.ai Industrial AI Hackathon</h3>
-              <p class="meta">4 months · Microsoft, NVIDIA, BMW Group &amp; QUT Design Academy</p>
-              <p>
-                Placed 6th out of more than 2,100 participants in an industrial AI challenge run
-                across a four-month build.
-              </p>
-              <a class="card-link" href="https://sordi.ai/hackathon" target="_blank" rel="noopener">
-                About the challenge <span aria-hidden="true">↗</span>
-              </a>
-            </div>
+            <a href="https://github.com/GirinChutia/StableDiffusion-FineTune-Dreambooth" target="_blank" rel="noopener">
+              <span class="index-no mono">01</span>
+              <span class="index-main">
+                <span class="index-title">Stable Diffusion Fine-Tuning</span>
+                <span class="index-desc">Dreambooth and LoRA fine-tuning for personalized text-to-image generation, from data prep through inference.</span>
+              </span>
+              <span class="index-tags mono">Diffusion · LoRA · PyTorch</span>
+              <span class="index-arrow" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11 11 5M6 5h5v5" /></svg></span>
+            </a>
           </li>
-
           <li class="reveal">
-            <div class="rank">2nd<span>national</span></div>
-            <div class="timeline-body">
-              <h3>Summer Challenge on Writer Verification</h3>
-              <p class="meta">NCVPRIPG · signature fraud detection</p>
-              <p>
-                Verified handwritten signatures to detect potential fraud while handling the natural
-                variability of offline handwriting. Secured 2nd position.
-              </p>
-              <div class="link-row">
-                <a class="card-link" href="https://vl2g.github.io/challenges/wv2023/" target="_blank" rel="noopener">
-                  Challenge page <span aria-hidden="true">↗</span>
-                </a>
-                <a class="card-link" href="https://github.com/GirinChutia/NCVPRIPG2023_SummerChallengeOnWriterVerification_TeamInkSq" target="_blank" rel="noopener">
-                  Solution code <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </div>
+            <a href="https://github.com/GirinChutia/Object-Detection-Inference-Interface" target="_blank" rel="noopener">
+              <span class="index-no mono">02</span>
+              <span class="index-main">
+                <span class="index-title">Object Detection Inference Interface</span>
+                <span class="index-desc">One Python package to run YOLOX, YOLOv3, v4, v6 and v7 — without juggling five separate codebases.</span>
+              </span>
+              <span class="index-tags mono">YOLO · Package · Tooling</span>
+              <span class="index-arrow" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11 11 5M6 5h5v5" /></svg></span>
+            </a>
           </li>
-
           <li class="reveal">
-            <div class="rank">8th<span>international</span></div>
-            <div class="timeline-body">
-              <h3>Capsule Vision Challenge 2024</h3>
-              <p class="meta">ICVIP · video capsule endoscopy · multi-class abnormality classification</p>
-              <p>
-                Trained on 37,607 VCE frames and validated on 16,132, reaching a mean AUC of 0.98 and
-                balanced accuracy of 0.83 — good enough for 8th place.
-              </p>
-              <a class="card-link" href="https://github.com/GirinChutia/Misahub-Capsule-Vision-2024-Solution-eAI" target="_blank" rel="noopener">
-                Solution write-up <span aria-hidden="true">↗</span>
-              </a>
-            </div>
+            <a href="https://github.com/GirinChutia/SAM_ONNX/" target="_blank" rel="noopener">
+              <span class="index-no mono">03</span>
+              <span class="index-main">
+                <span class="index-title">SAM-ONNX</span>
+                <span class="index-desc">A lightweight pip package bringing Segment Anything inference to projects with minimal dependencies.</span>
+              </span>
+              <span class="index-tags mono">Segmentation · ONNX</span>
+              <span class="index-arrow" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11 11 5M6 5h5v5" /></svg></span>
+            </a>
+          </li>
+          <li class="reveal">
+            <a href="https://github.com/GirinChutia/LiveCell-Segmentation" target="_blank" rel="noopener">
+              <span class="index-no mono">04</span>
+              <span class="index-main">
+                <span class="index-title">LIVECell Semantic Segmentation</span>
+                <span class="index-desc">CANet (Chained Context Aggregation Network) segmenting cells in LIVECell microscopy images.</span>
+              </span>
+              <span class="index-tags mono">CANet · Bio-imaging</span>
+              <span class="index-arrow" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11 11 5M6 5h5v5" /></svg></span>
+            </a>
+          </li>
+          <li class="reveal">
+            <a href="https://github.com/GirinChutia/FasterRCNN-Torchvision-FineTuning" target="_blank" rel="noopener">
+              <span class="index-no mono">05</span>
+              <span class="index-main">
+                <span class="index-title">Faster R-CNN on Custom COCO</span>
+                <span class="index-desc">A friendly starting point for fine-tuning torchvision's Faster R-CNN on any COCO-format dataset.</span>
+              </span>
+              <span class="index-tags mono">Detection · COCO</span>
+              <span class="index-arrow" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11 11 5M6 5h5v5" /></svg></span>
+            </a>
+          </li>
+          <li class="reveal">
+            <a href="https://github.com/GirinChutia/IndCurr" target="_blank" rel="noopener">
+              <span class="index-no mono">06</span>
+              <span class="index-main">
+                <span class="index-title">Indian Currency Recognition</span>
+                <span class="index-desc">A CNN and Streamlit app recognizing Indian currency denominations, built for assistive use.</span>
+              </span>
+              <span class="index-tags mono">CNN · Streamlit</span>
+              <span class="index-arrow" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11 11 5M6 5h5v5" /></svg></span>
+            </a>
           </li>
         </ol>
       </section>
 
+      <!-- Awards -->
+      <section class="section" id="awards">
+        <header class="section-head reveal">
+          <span class="section-no mono">02</span>
+          <h2>Recognition</h2>
+          <p>Competitions where the work was measured against a global field.</p>
+        </header>
+
+        <div class="awards">
+          <article class="award reveal">
+            <div class="award-rank">
+              <span class="award-num">6<sup>th</sup></span>
+              <span class="mono">of 2,100+ · global</span>
+            </div>
+            <div class="award-body">
+              <p class="meta mono">Microsoft · NVIDIA · BMW Group · QUT Design Academy</p>
+              <h3>BMW SORDI.ai Industrial AI Hackathon</h3>
+              <p>A four-month industrial AI build against more than 2,100 participants worldwide.</p>
+              <div class="link-row">
+                <a class="text-link" href="https://sordi.ai/hackathon" target="_blank" rel="noopener">About the challenge</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="award reveal">
+            <div class="award-rank">
+              <span class="award-num">2<sup>nd</sup></span>
+              <span class="mono">national</span>
+            </div>
+            <div class="award-body">
+              <p class="meta mono">NCVPRIPG · Writer verification</p>
+              <h3>Summer Challenge on Writer Verification</h3>
+              <p>Verifying offline handwritten signatures to flag potential fraud, while handling the natural variability of real handwriting.</p>
+              <div class="link-row">
+                <a class="text-link" href="https://vl2g.github.io/challenges/wv2023/" target="_blank" rel="noopener">Challenge page</a>
+                <a class="text-link" href="https://github.com/GirinChutia/NCVPRIPG2023_SummerChallengeOnWriterVerification_TeamInkSq" target="_blank" rel="noopener">Solution code</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="award reveal">
+            <div class="award-rank">
+              <span class="award-num">8<sup>th</sup></span>
+              <span class="mono">international</span>
+            </div>
+            <div class="award-body">
+              <p class="meta mono">ICVIP · Capsule Vision Challenge 2024</p>
+              <h3>Multi-class abnormality classification in capsule endoscopy</h3>
+              <p>Trained on 37,607 frames and validated on 16,132 — mean AUC 0.98, balanced accuracy 0.83.</p>
+              <div class="link-row">
+                <a class="text-link" href="https://github.com/GirinChutia/Misahub-Capsule-Vision-2024-Solution-eAI" target="_blank" rel="noopener">Solution write-up</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
       <!-- Publications -->
       <section class="section" id="publications">
-        <div class="section-head">
-          <h2>Publications</h2>
-          <p>Peer-reviewed research.</p>
-        </div>
+        <header class="section-head reveal">
+          <span class="section-no mono">03</span>
+          <h2>Research</h2>
+          <p>Peer-reviewed publication.</p>
+        </header>
 
         <article class="paper reveal">
-          <p class="meta">IEEE · 2023</p>
-          <h3>
-            <a href="https://ieeexplore.ieee.org/document/10027123" target="_blank" rel="noopener">
-              LW-μDCNN: A Lightweight CNN Model for Human Activity Classification using Radar
-              micro-Doppler Signatures
-            </a>
-          </h3>
-          <p>
-            A novel lightweight CNN with 438,998 parameters across 7 layers that classifies human
-            activity from radar micro-Doppler signatures. Quantization-aware training shrank the
-            model from 5.2&nbsp;MB to 0.43&nbsp;MB while reaching 97% accuracy and stronger F1 scores
-            than prior state-of-the-art models. Also explored transfer learning with InceptionV3 and
-            MobileNetV1.
-          </p>
-          <ul class="tags">
-            <li>438,998 params</li>
-            <li>97% accuracy</li>
-            <li>QAT</li>
-          </ul>
+          <div class="paper-side">
+            <p class="meta mono">IEEE · 2023</p>
+            <dl class="paper-figs">
+              <div><dt class="mono">Accuracy</dt><dd>97%</dd></div>
+              <div><dt class="mono">Model size</dt><dd>0.43<small>MB</small></dd></div>
+              <div><dt class="mono">Parameters</dt><dd>439K</dd></div>
+            </dl>
+          </div>
+          <div class="paper-main">
+            <h3>
+              <a href="https://ieeexplore.ieee.org/document/10027123" target="_blank" rel="noopener">
+                LW-μDCNN: A Lightweight CNN Model for Human Activity Classification using Radar
+                micro-Doppler Signatures
+              </a>
+            </h3>
+            <p>
+              A novel 7-layer lightweight CNN with 438,998 parameters that classifies human activity
+              from radar micro-Doppler signatures. Quantization-aware training shrank the model from
+              5.2&nbsp;MB to 0.43&nbsp;MB while reaching 97% accuracy and stronger F1 scores than prior
+              state-of-the-art models. Transfer learning with InceptionV3 and MobileNetV1 was also
+              explored.
+            </p>
+            <a class="text-link" href="https://ieeexplore.ieee.org/document/10027123" target="_blank" rel="noopener">Read on IEEE Xplore</a>
+          </div>
         </article>
       </section>
 
       <!-- Contact -->
-      <section class="section contact" id="contact">
-        <h2>Let's build something.</h2>
-        <p>
-          Happy to talk about computer vision, deep learning, or a problem that needs both.
+      <section class="contact" id="contact">
+        <p class="section-no mono reveal">04 — Contact</p>
+        <h2 class="reveal">Let's build<br />something <em>remarkable.</em></h2>
+        <p class="reveal contact-lead">
+          Happy to talk computer vision, deep learning, or a problem that needs both.
         </p>
-        <div class="actions">
-          <a class="btn btn-primary" href="mailto:girin.iitm@gmail.com">girin.iitm@gmail.com</a>
-          <a class="btn btn-ghost" href="https://github.com/GirinChutia" target="_blank" rel="noopener">
-            github.com/GirinChutia <span aria-hidden="true">↗</span>
-          </a>
-        </div>
+        <a class="contact-email reveal" href="mailto:girin.iitm@gmail.com">
+          girin.iitm@gmail.com
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
+        </a>
       </section>
     </main>
 
     <footer class="site-footer">
       <p>© <span id="year">2026</span> Girin Chutia</p>
-      <p>Hand-written HTML &amp; CSS · hosted on GitHub Pages</p>
+      <nav aria-label="Elsewhere">
+        <a href="https://github.com/GirinChutia" target="_blank" rel="noopener">GitHub</a>
+        <a href="mailto:girin.iitm@gmail.com">Email</a>
+        <a href="#top">Back to top ↑</a>
+      </nav>
     </footer>
 
     <script src="script.js"></script>
