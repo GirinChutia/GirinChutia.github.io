@@ -73,6 +73,7 @@ export const awards = [
         label: "Solution code",
         href: "https://github.com/GirinChutia/NCVPRIPG2023_SummerChallengeOnWriterVerification_TeamInkSq",
       },
+      { label: "Paper", href: "https://doi.org/10.1007/978-981-97-5212-6_15" },
     ],
   },
   {
@@ -86,6 +87,49 @@ export const awards = [
         label: "Solution write-up",
         href: "https://github.com/GirinChutia/Misahub-Capsule-Vision-2024-Solution-eAI",
       },
+      { label: "Preprint", href: "https://doi.org/10.22541/au.172971575.56633106/v1" },
     ],
+  },
+];
+
+// Newest first. Author names are shown in order; site.name is highlighted.
+export const papers = [
+  {
+    venue: "Springer LNEE",
+    year: "2025",
+    title: "NCVPRIPG 2023 Summer Challenge on Writer Verification",
+    href: "https://doi.org/10.1007/978-981-97-5212-6_15",
+    authors: [
+      "Gyan Prabhat", "Abu Shahid", "Prajwal Gatti", "Manan Shah",
+      "Girin Chutia", "Arvind Kumar Sharma", "Anand Mishra",
+    ],
+    published: "Computer Vision, Pattern Recognition, Image Processing, and Graphics (NCVPRIPG 2023), pp. 129–139",
+    summary:
+      "The paper on the writer verification challenge, where my team, InkSq, placed 2nd. I'm one of seven authors.",
+    linkLabel: "Read on Springer",
+  },
+  {
+    venue: "Preprint",
+    year: "2024",
+    title:
+      "Multi-Class Abnormality Detection for Video Capsule Endoscopy Using EfficientViT, Weighted Loss, and Weighted Sampling Techniques",
+    href: "https://doi.org/10.22541/au.172971575.56633106/v1",
+    authors: ["Girin Chutia"],
+    published: "Authorea, for the Capsule Vision 2024 Challenge",
+    summary:
+      "My entry for the Capsule Vision 2024 Challenge: sorting frames from capsule endoscopy videos into ten types of abnormality. Weighting the loss and the sampling keeps the model from ignoring the rare types. Mean AUC 0.98 and balanced accuracy 0.83 on the validation set.",
+    linkLabel: "Read the preprint",
+  },
+  {
+    venue: "IEEE iSES",
+    year: "2022",
+    title:
+      "LW-μDCNN: A Lightweight CNN Model for Human Activity Classification using Radar micro-Doppler Signatures",
+    href: "https://ieeexplore.ieee.org/document/10027123",
+    authors: ["Girin Chutia", "Soumen Biswas", "Dhevendra Alagan Palanivel", "Sainarayanan Gopalakrishnan"],
+    published: "2022 IEEE International Symposium on Smart Electronic Systems (iSES)",
+    summary:
+      "A 7-layer convolutional neural network with 438,998 parameters that identifies human activity from radar signals. Quantization-aware training cut the model from 5.2 MB to 0.43 MB, about 12 times smaller, while it reached 97% accuracy and better F1 scores than earlier models. I also tried transfer learning with InceptionV3 and MobileNetV1.",
+    linkLabel: "Read on IEEE Xplore",
   },
 ];

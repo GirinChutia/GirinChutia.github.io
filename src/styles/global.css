@@ -114,7 +114,9 @@ h1 { margin: 0; max-width: 16ch; font: 600 clamp(2.6rem, 6.4vw, 5rem)/1.04 var(-
 .rows h3 a { text-decoration: none; }
 .rows h3 a:hover { text-decoration: underline; text-decoration-color: currentColor; }
 .rows .by { margin: 0.35rem 0 0; font-size: 0.9375rem; color: var(--muted); }
-.rows .body > p:not(.by):not(.links) { margin: 0.75rem 0 0; max-width: var(--measure); color: var(--muted); text-wrap: pretty; }
+.rows .by .me { color: var(--text); font-weight: 500; }
+.rows .venue { margin: 0.2rem 0 0; font-size: 0.875rem; font-style: italic; color: var(--muted); }
+.rows .body > p:not(.by):not(.links):not(.venue) { margin: 0.75rem 0 0; max-width: var(--measure); color: var(--muted); text-wrap: pretty; }
 .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 1rem 0 0; font-size: 0.9375rem; }
 .links a { color: var(--text); }
 .links a:hover { color: var(--accent); }

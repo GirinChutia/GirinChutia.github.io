@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { site, projects, awards } from "../data/site";
+import { site, projects, awards, papers } from "../data/site";
 ---
 
 <Base>
@@ -56,26 +56,25 @@ import { site, projects, awards } from "../data/site";
   <section class="wrap section" id="research">
     <h2 class="label">Research</h2>
     <ul class="rows">
-      <li>
-        <div class="side">
-          <p class="result">IEEE, 2023</p>
-        </div>
-        <div class="body">
-          <h3>
-            <a href="https://ieeexplore.ieee.org/document/10027123">
-              LW-μDCNN: A Lightweight CNN Model for Human Activity Classification using Radar
-              micro-Doppler Signatures
-            </a>
-          </h3>
-          <p>
-            A 7-layer convolutional neural network with 438,998 parameters that identifies human
-            activity from radar signals. Quantization-aware training cut the model from 5.2 MB to
-            0.43 MB, about 12 times smaller, while it reached 97% accuracy and better F1 scores
-            than earlier models. I also tried transfer learning with InceptionV3 and MobileNetV1.
-          </p>
-          <p class="links"><a href="https://ieeexplore.ieee.org/document/10027123">Read the paper ↗</a></p>
-        </div>
-      </li>
+      {papers.map((p) => (
+        <li>
+          <div class="side">
+            <p class="result">{p.venue}</p>
+            <p class="meta">{p.year}</p>
+          </div>
+          <div class="body">
+            <h3><a href={p.href}>{p.title}</a></h3>
+            <p class="by">
+              {p.authors.map((a, i) => (
+                <>{i > 0 && ", "}{a === site.name ? <span class="me">{a}</span> : a}</>
+              ))}
+            </p>
+            <p class="venue">{p.published}</p>
+            <p>{p.summary}</p>
+            <p class="links"><a href={p.href}>{p.linkLabel} ↗</a></p>
+          </div>
+        </li>
+      ))}
     </ul>
   </section>
 
