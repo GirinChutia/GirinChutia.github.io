@@ -1,4 +1,5 @@
 ---
+import Glyph from "../components/Glyph.astro";
 import Base from "../layouts/Base.astro";
 import Field from "../components/Field.astro";
 import { site, work, projects, awards, papers, education } from "../data/site";
@@ -26,7 +27,7 @@ import { site, work, projects, awards, papers, education } from "../data/site";
   </section>
 
   <section class="wrap section" id="work">
-    <h2 class="label">Work</h2>
+    <h2 class="label"><Glyph name="work" />Work</h2>
     <div class="jobs">
       {work.map((job) => (
         <article class="job">
@@ -55,7 +56,7 @@ import { site, work, projects, awards, papers, education } from "../data/site";
   </section>
 
   <section class="wrap section" id="projects">
-    <h2 class="label">Projects</h2>
+    <h2 class="label"><Glyph name="projects" />Projects</h2>
     <ul class="cards">
       {projects.map((p) => (
         <li class="card">
@@ -70,7 +71,7 @@ import { site, work, projects, awards, papers, education } from "../data/site";
   </section>
 
   <section class="wrap section" id="awards">
-    <h2 class="label">Awards</h2>
+    <h2 class="label"><Glyph name="awards" />Awards</h2>
     <ul class="rows">
       {awards.map((a) => (
         <li>
@@ -91,7 +92,7 @@ import { site, work, projects, awards, papers, education } from "../data/site";
   </section>
 
   <section class="wrap section" id="research">
-    <h2 class="label">Papers &amp; patents</h2>
+    <h2 class="label"><Glyph name="papers" />Papers &amp; patents</h2>
     <ul class="rows">
       {papers.map((p) => (
         <li>
@@ -120,7 +121,7 @@ import { site, work, projects, awards, papers, education } from "../data/site";
   </section>
 
   <section class="wrap section" id="education">
-    <h2 class="label">Education</h2>
+    <h2 class="label"><Glyph name="education" />Education</h2>
     <ul class="rows">
       {education.map((e) => (
         <li>
@@ -137,7 +138,7 @@ import { site, work, projects, awards, papers, education } from "../data/site";
   </section>
 
   <section class="wrap section contact" id="contact">
-    <h2 class="label">Contact</h2>
+    <h2 class="label"><Glyph name="contact" />Contact</h2>
     <div>
       <p class="lede">Email me about machine learning, computer vision or LLM work.</p>
       <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
