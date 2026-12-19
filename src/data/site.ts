@@ -12,6 +12,7 @@ export const site = {
 export const work = [
   {
     org: "Ford Motor Company",
+    logo: "ford" as const,
     role: "Senior ML Engineer",
     place: "Chennai",
     dates: "June 2025 – now",
@@ -33,6 +34,7 @@ export const work = [
   },
   {
     org: "HCL Technologies",
+    logo: "hcl" as const,
     role: "Senior Technical Lead",
     place: "Chennai",
     dates: "Oct 2020 – June 2025",

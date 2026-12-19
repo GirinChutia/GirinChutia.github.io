@@ -1,6 +1,7 @@
 ---
 import Glyph from "../components/Glyph.astro";
 import ProjectArt from "../components/ProjectArt.astro";
+import CompanyLogo from "../components/CompanyLogo.astro";
 import Base from "../layouts/Base.astro";
 import Field from "../components/Field.astro";
 import { site, work, projects, awards, papers, education } from "../data/site";
@@ -33,9 +34,12 @@ import { site, work, projects, awards, papers, education } from "../data/site";
       {work.map((job) => (
         <article class="job">
           <header class="job-head">
-            <div>
-              <h3>{job.org}</h3>
-              <p class="job-role">{job.role}, {job.place}</p>
+            <div class="job-id">
+              <CompanyLogo name={job.logo} label={job.org} />
+              <div>
+                <h3>{job.org}</h3>
+                <p class="job-role">{job.role}, {job.place}</p>
+              </div>
             </div>
             <p class="job-dates">{job.dates}</p>
           </header>
