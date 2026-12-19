@@ -18,8 +18,8 @@ The current site reads closer to an entry-level AI engineer portfolio: dark neon
   - **Ford Parts & Accessories : AI Asset Generation:** `Deployed on ford.com`, `Ford's first approved AI imagery in US NA` — text-free generation + SVG branding in a checkpointed LangGraph loop scored against a geometric contract (`GPT-Image · LangGraph · Stencil conditioning · K8s / Helm`).
   - **Insights Studio:** `Agentic R&D tool for Ford's Product Concepting Team` — multi-agent research tool (Concept Brief, Kano Analysis etc) with stats in tested code outside the LLM (`Codex app-server · MCP · FastAPI`).
   - **Ford Present:** `2K+ MAU`, `5K+ decks/mo` — schema-only LLM prompting + deterministic chart engine, 4-tier failover, atomic rollback, LLM-as-judge evals (`Gemini · GPT · Vertex AI · Cloud Run`).
-  - **Aircraft Engine Inspection (Baker Hughes):** `>30 FPS edge`, `+33.6% P/R`, `+10% Dice`, `-80% data collection time`, `+50% dev speed` (`YOLOX · SAM · INT8 · SageMaker Pipelines · MLflow`).
-  - **Rail Wheel Bearing Inspection (Baker Hughes):** `-90% manual time` (`Segmentation · Color masking · Contour analysis · Streamlit`).
+  - **Aircraft Engine Inspection System (Baker Hughes):** `>30 FPS edge`, `+33.6% P/R`, `+10% Dice`, `-80% data collection time`, `+50% dev speed` — AI & computer vision system for real-time defect detection & segmentation (`YOLOX · SAM · INT8 · SageMaker Pipelines · MLflow`).
+  - **Rail Bearing Inspection (Baker Hughes):** `-90% manual time` (`Segmentation · Color masking · Contour analysis · Streamlit`).
   - **Brand Compliance Checks (Manchester United F.C.):** `Automated review`, `Face verification` (`Object detection · FaceNet · kNN`).
 - Place `02 Recognition & Education` immediately after `01 Experience` (followed by `03 Publications & Patent` and `04 Open Source`).
 - Unify `03 Publications & Patent` with the same monochrome highlight chips (`2nd nationally`, `Published patent`, `Mean AUC 0.98`, `Balanced acc 0.83`, `8th global`, `12× smaller (QAT)`, `97% accuracy`, `439K params`).
