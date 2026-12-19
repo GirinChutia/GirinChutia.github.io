@@ -1,0 +1,87 @@
+---
+import Base from "../layouts/Base.astro";
+import { site, facts, projects, awards } from "../data/site";
+---
+
+<Base>
+  <section class="wrap intro">
+    <h1>AI engineer working on <span class="acc">computer vision</span>.</h1>
+    <p class="lede">
+      I'm Girin. I train models that look at images: finding objects, outlining them, and
+      generating new pictures. I also work on making those models smaller and easier to run.
+    </p>
+    <p class="actions">
+      <a class="btn" href="#projects">See projects</a>
+      <a class="btn ghost" href={site.github}>GitHub</a>
+      <a class="btn ghost" href={`mailto:${site.email}`}>Email</a>
+    </p>
+    <dl class="facts">
+      {facts.map((f) => (
+        <div>
+          <dt>{f.label}</dt>
+          <dd>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <section class="wrap section" id="projects">
+    <h2 class="label">Projects</h2>
+    <ul class="entries">
+      {projects.map((p) => (
+        <li>
+          <h3><a href={p.href}>{p.title}</a></h3>
+          <p>{p.summary}</p>
+          <p class="meta">{p.tags.join(" · ")}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap section" id="awards">
+    <h2 class="label">Awards</h2>
+    <ul class="entries">
+      {awards.map((a) => (
+        <li>
+          <p class="result">{a.result}</p>
+          <h3>{a.title}</h3>
+          <p class="meta">{a.meta}</p>
+          <p>{a.summary}</p>
+          <p class="links">
+            {a.links.map((l) => <a href={l.href}>{l.label} ↗</a>)}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap section" id="research">
+    <h2 class="label">Research</h2>
+    <ul class="entries">
+      <li>
+        <p class="result">IEEE · 2023</p>
+        <h3>
+          <a href="https://ieeexplore.ieee.org/document/10027123">
+            LW-μDCNN: A Lightweight CNN Model for Human Activity Classification using Radar
+            micro-Doppler Signatures
+          </a>
+        </h3>
+        <p>
+          A 7-layer convolutional neural network with 438,998 parameters that identifies human
+          activity from radar signals. Quantization-aware training cut the model from 5.2 MB to
+          0.43 MB, about 12 times smaller, while it reached 97% accuracy and better F1 scores than
+          earlier models. I also tried transfer learning with InceptionV3 and MobileNetV1.
+        </p>
+        <p class="links"><a href="https://ieeexplore.ieee.org/document/10027123">Read the paper ↗</a></p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="wrap section" id="contact">
+    <h2 class="label">Contact</h2>
+    <div class="entries">
+      <p class="lede">Email me about computer vision, deep learning or research projects.</p>
+      <p><a class="mail" href={`mailto:${site.email}`}>{site.email}</a></p>
+    </div>
+  </section>
+</Base>

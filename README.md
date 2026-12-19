@@ -1,35 +1,38 @@
 # girinchutia.github.io
 
-Personal site for Girin Chutia — hand-written HTML, CSS and a little vanilla JS.
-No build step, no dependencies.
+Personal site and blog for Girin Chutia, built with [Astro](https://astro.build).
 
 Live at **https://girinchutia.github.io**
 
-## Editing
-
-| File | What it holds |
-|---|---|
-| `index.html` | All content: hero, work, awards, publications, contact |
-| `styles.css` | Theme tokens (light + dark), layout, components |
-| `script.js` | Scroll reveals, active nav highlight, footer year |
-| `favicon.svg` | Browser tab icon |
-
-Colours live in the `:root` block at the top of `styles.css`. Change `--accent` to
-retheme the whole site.
-
-## Preview locally
+## Develop
 
 ```sh
-python3 -m http.server 8000
-# open http://localhost:8000
+npm install
+npm run dev      # http://localhost:4321
+npm run build    # outputs to dist/
 ```
 
 ## Deploy
 
-GitHub Pages serves this repository's `main` branch root.
-Pushing to `main` republishes the site within a minute.
+Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and
+publishes it to GitHub Pages.
 
-## Adding a project card
+One-time setup: repo **Settings → Pages → Source: GitHub Actions**.
 
-Copy an `<article class="card reveal">` block inside `<section id="work">` and edit the
-title, description, tags and link.
+## Writing a post
+
+Add a Markdown file to `src/content/posts/`:
+
+```yaml
+---
+title: "Post title"
+description: "One sentence for the post list and link previews."
+date: 2026-12-20
+draft: true   # optional; drafts show in `npm run dev` but not on the live site
+---
+```
+
+Images go in `public/images/`. `src/content/posts/how-to-write-a-post.md` is a draft
+that shows the available formatting. The RSS feed is at `/rss.xml`.
+
+Site content (projects, awards, contact) lives in `src/data/site.ts`.
