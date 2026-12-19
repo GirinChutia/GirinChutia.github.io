@@ -1,0 +1,32 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getPosts, formatDate } from "../../lib/posts";
+
+const posts = await getPosts();
+---
+
+<Base title="Writing" description="Notes and write-ups by Girin Chutia on computer vision and deep learning.">
+  <section class="wrap intro">
+    <h1>Writing</h1>
+    <p class="lede">Notes and write-ups on computer vision and deep learning.</p>
+  </section>
+  <section class="wrap section">
+    {posts.length === 0 ? (
+      <p class="empty">Nothing here yet.</p>
+    ) : (
+      <ul class="entries">
+        {posts.map((p) => (
+          <li>
+            <p class="meta date">
+              <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+              {p.data.draft && " · draft"}
+            </p>
+            <h3><a href={`/writing/${p.id}/`}>{p.data.title}</a></h3>
+            <p>{p.data.description}</p>
+          </li>
+        ))}
+      </ul>
+    )}
+    <p class="links feed"><a href="/rss.xml">RSS feed</a></p>
+  </section>
+</Base>
