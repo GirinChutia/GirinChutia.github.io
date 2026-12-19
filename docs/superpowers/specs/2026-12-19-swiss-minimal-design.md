@@ -11,7 +11,7 @@ The current site reads closer to an entry-level AI engineer portfolio: dark neon
 **Goal:** Communicate Senior/Staff credibility inside five seconds through clean Swiss typographic authority, crisp outcome-first highlights sourced directly from `public/Girin_Chutia_CV.pdf`, and zero visual clutter or AI-slop copy.
 
 ## Goals
-- Replace the neon-green dark-first layout with a crisp, print-grade **Swiss Minimal** design (`#ffffff` background, `#0f0f0f` ink, `2px` heavy section/header rules, `1px` hairlines, `tabular-nums`, `Inter` + `IBM Plex Mono`).
+- Replace the neon-green dark-first layout with a crisp, print-grade **Swiss Minimal** design defaulting to **Warm Obsidian** dark mode (`#1a1917` background, `#23211e` surface, `#efece6` warm bone ink, `#33302a` hairlines, `#dfd9ce` heavy rules, subtle warm top-edge radial sheen) with a crisp white light-mode toggle (`#ffffff` / `#0f0f0f`), `tabular-nums`, `Inter` + `IBM Plex Mono`.
 - Keep the header minimal and sticky with right-aligned numbered navigation (`01 Experience`, `02 Recognition`, `03 Research`, `04 Open Source`, `05 Writing`, `06 Tools`) — no duplicate left-hand label.
 - Replace the hero bio paragraph and dot-box canvas with the custom monochrome **Vector / Attention Field** canvas (`Field.astro`): directional ticks aligning toward drifting `AGENTS`, `EVALS`, `GENAI`, and `VISION` crosshair anchors and the cursor, connected by curved attention threads with short-trail signal pulses and hover focus contour rings. Respects `prefers-reduced-motion` and pauses when off-screen.
 - Lead `01 Experience` with **real Ford and HCL SVG marks** (`CompanyLogo.astro`), crisp engineering SVG icons, plain-English **outcome chips**, one-line technical summary, and subtle stack line — grounded strictly in `Girin_Chutia_CV.pdf`:
@@ -46,6 +46,6 @@ The current site reads closer to an entry-level AI engineer portfolio: dark neon
 
 ## Builder Calls / Open Details
 - Keep `Writing` as a quiet link in the header nav so the Astro blog stays reachable.
-- Default to light mode (`#ffffff` / `#0f0f0f`) with a minimal monochrome **light/dark toggle** in the header (classy charcoal slate `#17181b` bg, `#1f2126` surface, `#ececef` ink, `#2e3138` rules, subtle top-edge radial sheen — persisted in `localStorage`). Company logos remain on white rounded tiles for brand fidelity in both modes, and the `Field.astro` canvas updates ink colors dynamically on toggle.
+- Default to **Warm Obsidian** dark mode (`#1a1917` bg, `#23211e` surface, `#292622` chips, `#3e3a34` chip borders, `#efece6` ink, `#bab4a8` secondary ink, `#8c867a` muted, `#33302a` rules, `#dfd9ce` heavy rules, subtle top-edge warm sheen `rgba(255, 245, 230, 0.036)`) with a minimal monochrome **light/dark toggle** in the header (persisted in `localStorage` under `"theme"`, anti-FOUC inline `<script is:inline>` in `<head>`). Company logos remain on white rounded tiles for brand fidelity in both modes, and the `Field.astro` canvas reads `--ink` and `--muted` dynamically on toggle.
 - Ensure full mobile responsiveness (`<= 760px`) and `prefers-reduced-motion` support.
 - Update `<meta>` / theme tokens so `/writing/` pages share `Inter` + `IBM Plex Mono` and crisp white/black typography seamlessly.
