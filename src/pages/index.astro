@@ -1,17 +1,25 @@
 ---
 import Base from "../layouts/Base.astro";
+import Field from "../components/Field.astro";
 import { site, projects, awards, papers } from "../data/site";
 ---
 
 <Base>
-  <section class="wrap intro">
-    <h1>{site.name}</h1>
-    <p class="lede">I train computer vision models and publish what I learn.</p>
+  <section class="hero">
+    <Field />
+    <div class="wrap intro">
+    <p class="role">AI Engineer · Computer vision</p>
+    <h1 id="hero-name">{site.name}</h1>
+    <p class="lede">
+      I work on object detection, segmentation and image generation, and on shrinking models
+      so they run on small devices.
+    </p>
     <p class="actions">
       <a class="btn" href="#projects">See projects</a>
       <a class="btn ghost" href={site.github}>GitHub</a>
       <a class="btn ghost" href={`mailto:${site.email}`}>Email</a>
     </p>
+    </div>
   </section>
 
   <section class="wrap section" id="projects">

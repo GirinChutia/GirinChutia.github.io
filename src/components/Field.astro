@@ -1,0 +1,94 @@
+---
+// Decorative background for the intro: a grid of dots lit by a slowly moving
+// "activation map", with two detection-style boxes following the strongest spots.
+---
+
+<canvas class="field" aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>("canvas.field");
+  const ctx = canvas?.getContext("2d");
+  if (canvas && ctx) {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const GAP = 22;
+    let w = 0, h = 0, dpr = 1, accent = "#4ade80", ink = "#e6e8eb";
+    let visible = true, raf = 0;
+
+    const readColors = () => {
+      const s = getComputedStyle(document.documentElement);
+      accent = s.getPropertyValue("--accent").trim() || accent;
+      ink = s.getPropertyValue("--text").trim() || ink;
+    };
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    // blobs drift on slow Lissajous paths, mostly on the right where the page is empty
+    const blobs = [
+      { ax: 0.74, ay: 0.42, rx: 0.12, ry: 0.22, fx: 0.11, fy: 0.07, p: 0.0, r: 150 },
+      { ax: 0.86, ay: 0.6, rx: 0.08, ry: 0.18, fx: 0.08, fy: 0.13, p: 2.1, r: 110 },
+      { ax: 0.6, ay: 0.3, rx: 0.1, ry: 0.15, fx: 0.06, fy: 0.09, p: 4.2, r: 90 },
+    ];
+    const pos = (b: (typeof blobs)[number], t: number) => ({
+      x: (b.ax + b.rx * Math.sin(t * b.fx + b.p)) * w,
+      y: (b.ay + b.ry * Math.sin(t * b.fy + b.p * 1.3)) * h,
+      r: b.r * (w < 700 ? 0.7 : 1),
+    });
+
+    const draw = (t: number) => {
+      ctx.clearRect(0, 0, w, h);
+      const centers = blobs.map((b) => pos(b, t));
+      for (let y = GAP / 2; y < h; y += GAP) {
+        for (let x = GAP / 2; x < w; x += GAP) {
+          let v = 0;
+          for (const c of centers) {
+            const dx = x - c.x, dy = y - c.y;
+            v += Math.exp(-(dx * dx + dy * dy) / (c.r * c.r));
+          }
+          v += 0.06 * Math.sin(x * 0.02 + t * 0.4) * Math.cos(y * 0.025 - t * 0.3);
+          v = Math.max(0, Math.min(1, v));
+          ctx.globalAlpha = v > 0.08 ? 0.12 + 0.6 * v : 0.09;
+          ctx.fillStyle = v > 0.08 ? accent : ink;
+          ctx.beginPath();
+          ctx.arc(x, y, 0.8 + 1.4 * v, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // corner-bracket boxes around the two main blobs
+      ctx.strokeStyle = accent; ctx.fillStyle = accent; ctx.lineWidth = 1;
+      ctx.font = '500 11px "JetBrains Mono", ui-monospace, monospace';
+      centers.slice(0, 2).forEach((c, i) => {
+        const half = c.r * 0.75, L = 12;
+        const x0 = c.x - half, y0 = c.y - half, x1 = c.x + half, y1 = c.y + half;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        for (const [px, py, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+          ctx.moveTo(px, py + sy * L); ctx.lineTo(px, py); ctx.lineTo(px + sx * L, py);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 0.7;
+        const score = (0.9 + 0.08 * Math.sin(t * 0.5 + i)).toFixed(2);
+        ctx.fillText(score, x0, y0 - 7);
+      });
+      ctx.globalAlpha = 1;
+    };
+
+    const start = performance.now();
+    const loop = (now: number) => {
+      draw((now - start) / 1000);
+      raf = visible && !document.hidden ? requestAnimationFrame(loop) : 0;
+    };
+    const kick = () => { if (!reduce && !raf && visible && !document.hidden) raf = requestAnimationFrame(loop); };
+
+    readColors(); resize(); draw(8);
+    new ResizeObserver(() => { resize(); if (reduce) draw(8); }).observe(canvas);
+    new MutationObserver(() => { readColors(); if (reduce) draw(8); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }).observe(canvas);
+    document.addEventListener("visibilitychange", kick);
+    kick();
+  }
+</script>
