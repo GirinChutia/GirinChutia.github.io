@@ -1,18 +1,18 @@
 export const site = {
   name: "Girin Chutia",
-  role: "Machine Learning Engineer",
+  role: "Senior ML Engineer",
   email: "girin.iitm@gmail.com",
   github: "https://github.com/GirinChutia",
   linkedin: "https://linkedin.com/in/girin-c-62023a105",
   cv: "/Girin_Chutia_CV.pdf",
   description:
-    "Girin Chutia is a machine learning engineer at Ford, building LLM and computer vision systems. Before Ford he spent almost five years building vision models for industrial inspection at HCL.",
+    "Girin Chutia is a senior machine learning engineer at Ford, building LLM and computer vision systems. Before Ford he spent almost five years building vision models for industrial inspection at HCL.",
 };
 
 export const work = [
   {
     org: "Ford Motor Company",
-    role: "Machine Learning Engineer",
+    role: "Senior ML Engineer",
     place: "Chennai",
     dates: "June 2025 – now",
     items: [
