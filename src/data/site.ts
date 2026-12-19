@@ -22,7 +22,7 @@ export const work = [
         body: "Turns documents and data into slide decks in Ford's style. Used by more than 2,000 people a month.",
       },
       {
-        title: "Accessories image generation",
+        title: "Accessories Image Generation",
         body: "Ford's first AI-generated images to pass legal and marketing review, now on ford.com product pages.",
         link: { label: "ford.com", href: "https://www.ford.com/product/vehicle-battery-p4000062384" },
       },
@@ -40,15 +40,15 @@ export const work = [
     dates: "Oct 2020 – June 2025",
     items: [
       {
-        title: "Aircraft engine inspection, for Baker Hughes",
+        title: "Aircraft Engine Inspection, for Baker Hughes",
         body: "Finds and outlines defects in engine images, at more than 30 frames a second on small hardware.",
       },
       {
-        title: "Rail wheel bearing inspection, for Baker Hughes",
+        title: "Rail Wheel Bearing Inspection, for Baker Hughes",
         body: "Measures defects in bearing images. Cut manual inspection time by 90%.",
       },
       {
-        title: "Brand compliance checks, for Manchester United F.C.",
+        title: "Brand Compliance Checks, for Manchester United F.C.",
         body: "Checks images against brand rules and identifies players by face.",
       },
     ],
@@ -92,7 +92,7 @@ export const projects: {
     tags: ["CANet", "Microscopy"],
   },
   {
-    title: "Faster R-CNN on a custom COCO dataset",
+    title: "Faster R-CNN on a Custom COCO Dataset",
     art: "frcnn",
     href: "https://github.com/GirinChutia/FasterRCNN-Torchvision-FineTuning",
     summary:
@@ -135,7 +135,7 @@ export const awards = [
   },
   {
     result: "8th internationally",
-    title: "Multi-class abnormality classification in capsule endoscopy",
+    title: "Multi-Class Abnormality Classification in Capsule Endoscopy",
     meta: "CVIP 2024 · Capsule Vision Challenge",
     summary:
       "Sort frames from capsule endoscopy videos into types of abnormality. Some types are far rarer than others, which makes it hard. Trained on 37,607 frames and validated on 16,132. Mean AUC 0.98, balanced accuracy 0.83.",
@@ -204,5 +204,5 @@ export const papers = [
 
 export const education = [
   { school: "IIT Madras", degree: "M.Tech, Clinical Engineering", dates: "2018 – 2020", note: "CGPA 9.15 / 10" },
-  { school: "Assam Engineering College", degree: "B.E., Electrical Engineering", dates: "2013 – 2017", note: "First class" },
+  { school: "Assam Engineering College", degree: "B.E., Electrical Engineering", dates: "2013 – 2017", note: "First Class" },
 ];
