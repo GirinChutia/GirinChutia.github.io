@@ -18,19 +18,16 @@ export const work = [
     items: [
       {
         title: "Ford Present",
-        body: "A company-wide tool that turns documents, text and spreadsheets into slide decks in Ford's style. More than 2,000 people use it each month, from executives to engineering teams, and they make more than 5,000 decks a month with it. For charts and tables the language model sees only the column names, never the numbers. Separate code draws each chart from the source data and checks every plotted value, so the slides can't contain made-up numbers. It falls back across four model providers if one fails, and an automated test suite blocks prompt or model changes that make the output worse.",
-        stack: ["Gemini", "GPT", "Vertex AI", "Cloud Run"],
+        body: "Turns documents and data into slide decks in Ford's style. Used by more than 2,000 people a month.",
       },
       {
         title: "Accessories image generation",
-        body: "Ford's first AI-generated images to pass legal review and US marketing approval. They are now on ford.com product pages. The image model draws only the product scene, with no text. Separate code adds all text, colours and icons in Ford's brand style, so no image has garbled lettering. A vision model checks where the product sits in each picture and asks for corrections until it passes.",
-        stack: ["GPT-Image", "LangGraph", "Kubernetes"],
-        link: { label: "See it on ford.com", href: "https://www.ford.com/product/vehicle-battery-p4000062384" },
+        body: "Ford's first AI-generated images to pass legal and marketing review, now on ford.com product pages.",
+        link: { label: "ford.com", href: "https://www.ford.com/product/vehicle-battery-p4000062384" },
       },
       {
         title: "Insights Studio",
-        body: "A research tool for Ford's product planning team. Agents turn survey, market and social media data into briefs and reports, and every number and quote in a report links back to its source. Survey statistics come from tested analysis code, not from the language model. Reports export to editable PowerPoint and PDF.",
-        stack: ["Multi-agent", "MCP", "FastAPI"],
+        body: "Turns survey and market data into research reports where every number links back to its source.",
       },
     ],
   },
@@ -42,18 +39,15 @@ export const work = [
     items: [
       {
         title: "Aircraft engine inspection, for Baker Hughes",
-        body: "Models that find and outline defects in images of aircraft engines, using YOLOX and Segment Anything (SAM). Fine-tuning SAM on our own data raised its Dice score by 10%. Fixing label quality and changing the model and loss function raised precision and recall by 33.6%. INT8 quantization and pruning got it running at more than 30 frames a second on small hardware. I also built a tool that blanks out sensitive details in images, which cut the time to get training data from the client by 80%, and automated training on AWS SageMaker, which made model development 50% faster.",
-        stack: ["YOLOX", "SAM", "GANs", "SageMaker", "MLflow"],
+        body: "Finds and outlines defects in engine images, at more than 30 frames a second on small hardware.",
       },
       {
         title: "Rail wheel bearing inspection, for Baker Hughes",
-        body: "A system that finds and measures defects in bearing images, which cut manual inspection time by 90%, with a Streamlit dashboard for results and batch runs.",
-        stack: ["Segmentation", "OpenCV", "Streamlit"],
+        body: "Measures defects in bearing images. Cut manual inspection time by 90%.",
       },
       {
         title: "Brand compliance checks, for Manchester United F.C.",
-        body: "A tool that checks images against brand rules using object detection, and a face-matching system that identifies players in content.",
-        stack: ["Object detection", "FaceNet"],
+        body: "Checks images against brand rules and identifies players by face.",
       },
     ],
   },

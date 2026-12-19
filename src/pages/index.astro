@@ -41,16 +41,16 @@ import { site, work, projects, awards, papers, education } from "../data/site";
             {job.items.map((it) => (
               <li>
                 <h4>{it.title}</h4>
-                <p>{it.body}</p>
-                <ul class="tags" aria-label="Tools">
-                  {it.stack.map((t) => <li>{t}</li>)}
-                </ul>
-                {it.link && <p class="links"><a href={it.link.href}>{it.link.label} ↗</a></p>}
+                <p>
+                  {it.body}
+                  {it.link && <> <a href={it.link.href}>{it.link.label} ↗</a></>}
+                </p>
               </li>
             ))}
           </ul>
         </article>
       ))}
+      <p class="links cv-more"><a href={site.cv} download>Full details in my CV (PDF) ↓</a></p>
     </div>
   </section>
 

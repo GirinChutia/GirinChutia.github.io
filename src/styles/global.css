@@ -94,19 +94,21 @@ h1 { margin: 0; max-width: 16ch; font: 600 clamp(2.6rem, 6.4vw, 5rem)/1.04 var(-
 }
 
 /* work */
-.jobs { display: grid; gap: 3.5rem; }
-.job-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--rule); }
-.job-head h3 { margin: 0; font: 600 1.5rem/1.25 var(--display); letter-spacing: -0.02em; }
-.job-role { margin: 0.3rem 0 0; color: var(--muted); }
+.jobs { display: grid; gap: 2.75rem; }
+.job-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+.job-head h3 { margin: 0; font: 600 1.375rem/1.25 var(--display); letter-spacing: -0.02em; }
+.job-role { margin: 0.25rem 0 0; color: var(--muted); }
 .job-dates { margin: 0; font: 400 0.875rem/1.4 var(--mono); color: var(--muted); }
 .job-items { list-style: none; margin: 0; padding: 0; }
-.job-items > li { padding: 1.5rem 0 1.5rem 1.25rem; border-left: 1px solid var(--rule); position: relative; }
-.job-items > li::before { content: ""; position: absolute; left: -4px; top: 2.05rem; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.job-items > li:last-child { padding-bottom: 0; }
-.job-items h4 { margin: 0; font: 600 1.125rem/1.35 var(--display); letter-spacing: -0.01em; }
-.job-items p { margin: 0.5rem 0 0; max-width: var(--measure); color: var(--muted); text-wrap: pretty; }
-.job-items .tags { padding-top: 0.85rem; }
-.job-items .links { margin-top: 0.75rem; }
+.job-items > li { padding: 0.9rem 0; border-bottom: 1px solid var(--rule); }
+@media (min-width: 48rem) {
+  .job-items > li { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 0 2rem; }
+}
+.job-items h4 { margin: 0; font: 600 1rem/1.5 var(--display); letter-spacing: -0.005em; }
+.job-items p { margin: 0.15rem 0 0; color: var(--muted); text-wrap: pretty; }
+@media (min-width: 48rem) { .job-items p { margin: 0; } }
+.job-items p a { color: var(--text); white-space: nowrap; }
+.cv-more { margin: -0.5rem 0 0; }
 
 /* project cards */
 .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
