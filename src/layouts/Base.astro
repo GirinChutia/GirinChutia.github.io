@@ -38,7 +38,7 @@ const nav = [
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
     />
     <script is:inline>
       (function () {
@@ -51,7 +51,7 @@ const nav = [
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="site-header">
+    <header class:list={["site-header", { "name-hidden": Astro.url.pathname === "/" }]}>
       <div class="wrap bar">
         <a class="name" href="/">{site.name}</a>
         <nav aria-label="Primary">
@@ -76,6 +76,14 @@ const nav = [
       </div>
     </footer>
     <script>
+      // On the home page the big name is the headline, so the header name appears only after scrolling past it.
+      const heroName = document.getElementById("hero-name");
+      const header = document.querySelector(".site-header");
+      if (heroName && header) {
+        new IntersectionObserver(([e]) => header.classList.toggle("name-hidden", e.isIntersecting), {
+          rootMargin: "-60px 0px 0px 0px",
+        }).observe(heroName);
+      }
       document.getElementById("theme-toggle")?.addEventListener("click", () => {
         const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
         document.documentElement.dataset.theme = next;
