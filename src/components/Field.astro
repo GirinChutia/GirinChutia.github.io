@@ -1,8 +1,9 @@
 ---
-// Decorative background for the intro: a grid of dots lit by a slowly moving
-// "activation map", with two detection-style boxes following the strongest spots.
+// Monochrome interactive Vector / Attention Field canvas for the hero backdrop.
+// Directional ticks align toward drifting domain attractors (AGENTS, EVALS, GENAI, VISION)
+// and the pointer, connected by curved attention threads with short fading signal trails.
+// Respects prefers-reduced-motion, pauses off-screen, and adapts live to theme toggles.
 ---
-
 <canvas class="field" aria-hidden="true"></canvas>
 
 <script>
@@ -10,89 +11,165 @@
   const ctx = canvas?.getContext("2d");
   if (canvas && ctx) {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const GAP = 22;
-    let w = 0, h = 0, dpr = 1, accent = "#4ade80", ink = "#e6e8eb";
+    const GAP = 24;
+    let ink = "#efece6";
+    let muted = "#8c867a";
+    let w = 0, h = 0, dpr = 1;
     let visible = true, raf = 0;
 
-    const readColors = () => {
-      const s = getComputedStyle(document.documentElement);
-      accent = s.getPropertyValue("--accent").trim() || accent;
-      ink = s.getPropertyValue("--text").trim() || ink;
+    const readThemeColors = () => {
+      const cs = getComputedStyle(document.documentElement);
+      ink = cs.getPropertyValue("--ink").trim() || "#efece6";
+      muted = cs.getPropertyValue("--muted").trim() || "#8c867a";
     };
+    readThemeColors();
+
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = canvas.clientWidth; h = canvas.clientHeight;
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    // blobs drift on slow Lissajous paths, mostly on the right where the page is empty
-    const blobs = [
-      { ax: 0.74, ay: 0.42, rx: 0.12, ry: 0.22, fx: 0.11, fy: 0.07, p: 0.0, r: 150 },
-      { ax: 0.86, ay: 0.6, rx: 0.08, ry: 0.18, fx: 0.08, fy: 0.13, p: 2.1, r: 110 },
-      { ax: 0.6, ay: 0.3, rx: 0.1, ry: 0.15, fx: 0.06, fy: 0.09, p: 4.2, r: 90 },
+    const anchors = [
+      { label: "AGENTS", ax: 0.60, ay: 0.28, rx: 0.04, ry: 0.05, fx: 0.14, fy: 0.11, p: 0.0 },
+      { label: "EVALS",  ax: 0.77, ay: 0.24, rx: 0.035, ry: 0.05, fx: 0.11, fy: 0.16, p: 1.8 },
+      { label: "GENAI",  ax: 0.69, ay: 0.62, rx: 0.04, ry: 0.05, fx: 0.09, fy: 0.13, p: 3.1 },
+      { label: "VISION", ax: 0.84, ay: 0.56, rx: 0.03, ry: 0.06, fx: 0.13, fy: 0.09, p: 4.5 },
     ];
-    const pos = (b: (typeof blobs)[number], t: number) => ({
-      x: (b.ax + b.rx * Math.sin(t * b.fx + b.p)) * w,
-      y: (b.ay + b.ry * Math.sin(t * b.fy + b.p * 1.3)) * h,
-      r: b.r * (w < 700 ? 0.7 : 1),
+    const edges: [number, number][] = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]];
+
+    const getPos = (a: (typeof anchors)[number], t: number) => ({
+      label: a.label,
+      x: (a.ax + a.rx * Math.sin(t * a.fx + a.p)) * w,
+      y: (a.ay + a.ry * Math.cos(t * a.fy + a.p * 1.2)) * h,
     });
 
-    // a soft spot of light that follows the mouse (mouse and trackpad only)
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0, a: 0, ta: 0 };
-    if (!reduce && matchMedia("(pointer: fine)").matches) {
-      const host = canvas.parentElement!;
-      host.addEventListener("pointermove", (e) => {
-        const r = canvas.getBoundingClientRect();
-        pointer.tx = e.clientX - r.left; pointer.ty = e.clientY - r.top; pointer.ta = 1;
-        if (pointer.a === 0) { pointer.x = pointer.tx; pointer.y = pointer.ty; }
-      });
-      host.addEventListener("pointerleave", () => { pointer.ta = 0; });
-    }
+    const pointer = { x: -1e4, y: -1e4, a: 0, on: false };
+    const hero = canvas.parentElement;
+    hero?.addEventListener("pointermove", (e) => {
+      const r = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - r.left;
+      pointer.y = e.clientY - r.top;
+      pointer.on = true;
+    });
+    hero?.addEventListener("pointerleave", () => { pointer.on = false; });
 
     const draw = (t: number) => {
+      pointer.a += ((pointer.on ? 1 : 0) - pointer.a) * 0.1;
       ctx.clearRect(0, 0, w, h);
-      const centers = blobs.map((b) => pos(b, t));
-      pointer.x += (pointer.tx - pointer.x) * 0.12;
-      pointer.y += (pointer.ty - pointer.y) * 0.12;
-      pointer.a += (pointer.ta - pointer.a) * 0.08;
-      if (pointer.a < 0.01 && pointer.ta === 0) pointer.a = 0;
+
+      const pts = anchors.map((a) => getPos(a, t));
+      ctx.lineCap = "round";
+
+      // 1. Directional vector ticks aligning to domain attractors + pointer
       for (let y = GAP / 2; y < h; y += GAP) {
         for (let x = GAP / 2; x < w; x += GAP) {
-          let v = 0;
-          for (const c of centers) {
-            const dx = x - c.x, dy = y - c.y;
-            v += Math.exp(-(dx * dx + dy * dy) / (c.r * c.r));
+          let fx = 0.25, fy = 0.08;
+          let energy = 0;
+          for (let i = 0; i < pts.length; i++) {
+            const dx = pts[i].x - x;
+            const dy = pts[i].y - y;
+            const d2 = dx * dx + dy * dy + 2200;
+            const pull = 2800 / d2;
+            fx += (dx / Math.sqrt(d2)) * pull;
+            fy += (dy / Math.sqrt(d2)) * pull;
+            energy += Math.exp(-(dx * dx + dy * dy) / (105 * 105));
           }
           if (pointer.a > 0) {
-            const px = x - pointer.x, py = y - pointer.y;
-            v += 0.75 * pointer.a * Math.exp(-(px * px + py * py) / (90 * 90));
+            const pdx = pointer.x - x;
+            const pdy = pointer.y - y;
+            const pd2 = pdx * pdx + pdy * pdy + 1400;
+            const pp = (3200 / pd2) * pointer.a;
+            fx += (pdx / Math.sqrt(pd2)) * pp;
+            fy += (pdy / Math.sqrt(pd2)) * pp;
+            energy += 0.85 * pointer.a * Math.exp(-(pdx * pdx + pdy * pdy) / (110 * 110));
           }
-          v += 0.06 * Math.sin(x * 0.02 + t * 0.4) * Math.cos(y * 0.025 - t * 0.3);
-          v = Math.max(0, Math.min(1, v));
-          ctx.globalAlpha = v > 0.08 ? 0.12 + 0.6 * v : 0.09;
-          ctx.fillStyle = v > 0.08 ? accent : ink;
+          energy = Math.min(1, energy * 0.72);
+          const ang = Math.atan2(fy, fx) + 0.12 * Math.sin(x * 0.018 + t * 0.45);
+          const len = 3.2 + energy * 7.5;
+          const hx = Math.cos(ang) * len * 0.5;
+          const hy = Math.sin(ang) * len * 0.5;
+          ctx.globalAlpha = 0.09 + energy * 0.34;
+          ctx.strokeStyle = energy > 0.35 ? ink : muted;
+          ctx.lineWidth = energy > 0.45 ? 1.25 : 0.9;
           ctx.beginPath();
-          ctx.arc(x, y, 0.8 + 1.4 * v, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(x - hx, y - hy);
+          ctx.lineTo(x + hx, y + hy);
+          ctx.stroke();
         }
       }
-      // corner-bracket boxes around the two main blobs
-      ctx.strokeStyle = accent; ctx.fillStyle = accent; ctx.lineWidth = 1;
-      ctx.font = '500 11px "JetBrains Mono", ui-monospace, monospace';
-      centers.slice(0, 2).forEach((c, i) => {
-        const half = c.r * 0.75, L = 12;
-        const x0 = c.x - half, y0 = c.y - half, x1 = c.x + half, y1 = c.y + half;
-        ctx.globalAlpha = 0.55;
-        ctx.beginPath();
-        for (const [px, py, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
-          ctx.moveTo(px, py + sy * L); ctx.lineTo(px, py); ctx.lineTo(px + sx * L, py);
+
+      // 2. Curved attention edges with focus highlight when hovering near an anchor
+      if (w >= 640) {
+        let focusIdx = -1;
+        if (pointer.a > 0.15) {
+          let best = 105;
+          pts.forEach((p, i) => {
+            const d = Math.hypot(pointer.x - p.x, pointer.y - p.y);
+            if (d < best) { best = d; focusIdx = i; }
+          });
         }
-        ctx.stroke();
-        ctx.globalAlpha = 0.7;
-        const score = (0.9 + 0.08 * Math.sin(t * 0.5 + i)).toFixed(2);
-        ctx.fillText(score, x0, y0 - 7);
-      });
+
+        for (let i = 0; i < edges.length; i++) {
+          const [ia, ib] = edges[i];
+          const A = pts[ia], B = pts[ib];
+          const connected = focusIdx === -1 || ia === focusIdx || ib === focusIdx;
+          const mx = (A.x + B.x) * 0.5;
+          const my = (A.y + B.y) * 0.5 - 16 * Math.sin(t * 0.35 + i);
+          const base = 0.14 + 0.12 * (0.5 + 0.5 * Math.sin(t * 0.9 + i * 1.4));
+          ctx.strokeStyle = ink;
+          ctx.globalAlpha = connected ? (focusIdx !== -1 ? 0.5 : base) : 0.05;
+          ctx.lineWidth = connected && focusIdx !== -1 ? 1.25 : 0.95;
+          ctx.beginPath();
+          ctx.moveTo(A.x, A.y);
+          ctx.quadraticCurveTo(mx, my, B.x, B.y);
+          ctx.stroke();
+
+          // Travelling signal pulse with short fading trail
+          const u = (t * 0.18 + i * 0.27) % 1;
+          for (let s = 0; s < 3; s++) {
+            const us = Math.max(0, u - s * 0.035);
+            const inv = 1 - us;
+            const sx = inv * inv * A.x + 2 * inv * us * mx + us * us * B.x;
+            const sy = inv * inv * A.y + 2 * inv * us * my + us * us * B.y;
+            ctx.globalAlpha = (connected ? 0.6 : 0.12) * (1 - s * 0.32);
+            ctx.fillStyle = ink;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 1.7 - s * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 3. Domain anchor crosshairs + concentric contour on hover + crisp labels
+        ctx.font = '500 9.5px "IBM Plex Mono", ui-monospace, monospace';
+        pts.forEach((p, idx) => {
+          const isFocus = idx === focusIdx;
+          const near = pointer.a > 0
+            ? Math.max(0, 1 - Math.hypot(pointer.x - p.x, pointer.y - p.y) / 110) * pointer.a
+            : 0;
+          ctx.strokeStyle = ink;
+          ctx.globalAlpha = isFocus ? 0.95 : 0.45 + near * 0.4;
+          ctx.lineWidth = isFocus ? 1.3 : 1;
+          ctx.beginPath();
+          ctx.moveTo(p.x - 5, p.y); ctx.lineTo(p.x + 5, p.y);
+          ctx.moveTo(p.x, p.y - 5); ctx.lineTo(p.x, p.y + 5);
+          ctx.stroke();
+          if (isFocus) {
+            for (const r of [12, 24]) {
+              ctx.globalAlpha = r === 12 ? 0.28 : 0.12;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+          ctx.fillStyle = ink;
+          ctx.globalAlpha = isFocus ? 1 : 0.55 + near * 0.35;
+          ctx.fillText(p.label, p.x + 8, p.y + 3);
+        });
+      }
       ctx.globalAlpha = 1;
     };
 
@@ -103,11 +180,14 @@
     };
     const kick = () => { if (!reduce && !raf && visible && !document.hidden) raf = requestAnimationFrame(loop); };
 
-    readColors(); resize(); draw(8);
-    new ResizeObserver(() => { resize(); if (reduce) draw(8); }).observe(canvas);
-    new MutationObserver(() => { readColors(); if (reduce) draw(8); })
-      .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    resize();
+    draw(4);
+    new ResizeObserver(() => { resize(); if (reduce) draw(4); }).observe(canvas);
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }).observe(canvas);
+    new MutationObserver(() => { readThemeColors(); draw(4); }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
     document.addEventListener("visibilitychange", kick);
     kick();
   }

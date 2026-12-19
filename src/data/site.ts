@@ -1,208 +1,261 @@
 export const site = {
   name: "Girin Chutia",
   role: "Senior ML Engineer",
+  companyLine: "Senior ML Engineer — Ford Motor Company, Chennai",
   email: "girin.iitm@gmail.com",
   github: "https://github.com/GirinChutia",
   linkedin: "https://linkedin.com/in/girin-c-62023a105",
   cv: "/Girin_Chutia_CV.pdf",
   description:
-    "Girin Chutia is a senior machine learning engineer at Ford, building LLM and computer vision systems. Before Ford he spent almost five years building vision models for industrial inspection at HCL.",
+    "Girin Chutia is a Senior ML Engineer at Ford Motor Company building production agentic systems, evaluations, generative media pipelines, and industrial computer vision.",
 };
 
-export const work = [
+export interface Highlight {
+  text: string;
+  accent?: boolean;
+}
+
+export interface WorkItem {
+  title: string;
+  subtitle?: string;
+  icon: "image" | "file" | "slides" | "gauge" | "layers" | "shield";
+  highlights: Highlight[];
+  summary: string;
+  stack: string;
+}
+
+export interface WorkGroup {
+  org: string;
+  logo: "ford" | "hcl";
+  role: string;
+  place: string;
+  dates: string;
+  items: WorkItem[];
+}
+
+export const work: WorkGroup[] = [
   {
     org: "Ford Motor Company",
-    logo: "ford" as const,
+    logo: "ford",
     role: "Senior ML Engineer",
     place: "Chennai",
-    dates: "June 2025 – now",
+    dates: "Jun 2025 – Present",
     items: [
       {
-        title: "Ford Present",
-        body: "Turns documents and data into slide decks in Ford's style. Used by more than 2,000 people a month.",
-      },
-      {
-        title: "Accessories Image Generation",
-        body: "Ford's first AI-generated images to pass legal and marketing review, now on ford.com product pages.",
-        link: { label: "ford.com", href: "https://www.ford.com/product/vehicle-battery-p4000062384" },
+        title: "Ford Parts & Accessories : AI Asset Generation",
+        icon: "image",
+        highlights: [{ text: "Ford's first approved AI imagery in US NA", accent: true }],
+        summary:
+          "Text-free generation + SVG branding inside a checkpointed LangGraph loop scored against a geometric contract.",
+        stack: "GPT-Image · LangGraph · Stencil conditioning · K8s / Helm",
       },
       {
         title: "Insights Studio",
-        body: "Turns survey and market data into research reports where every number links back to its source.",
+        icon: "file",
+        highlights: [{ text: "Agentic R&D tool for Ford's Product Concepting Team", accent: true }],
+        summary:
+          "Multi-agent research tool (Concept Brief, Kano Analysis etc) with statistics moved into tested code outside the LLM.",
+        stack: "Codex app-server · MCP · FastAPI",
+      },
+      {
+        title: "Ford Present",
+        icon: "slides",
+        highlights: [
+          { text: "2K+ MAU", accent: true },
+          { text: "5K+ decks/mo", accent: true },
+        ],
+        summary:
+          "Schema-only LLM prompting with a deterministic chart engine, 4-tier failover, atomic rollback, and LLM-as-judge evals.",
+        stack: "Gemini · GPT · Vertex AI · Cloud Run",
       },
     ],
   },
   {
     org: "HCL Technologies",
-    logo: "hcl" as const,
+    logo: "hcl",
     role: "Senior Technical Lead",
     place: "Chennai",
-    dates: "Oct 2020 – June 2025",
+    dates: "Oct 2020 – Jun 2025",
     items: [
       {
-        title: "Aircraft Engine Inspection, for Baker Hughes",
-        body: "Finds and outlines defects in engine images, at more than 30 frames a second on small hardware.",
+        title: "Aircraft Engine Inspection System",
+        subtitle: "Baker Hughes, Consultant / FDE",
+        icon: "gauge",
+        highlights: [
+          { text: ">30 FPS edge", accent: true },
+          { text: "+33.6% P/R" },
+          { text: "+10% Dice" },
+          { text: "-80% data collection time" },
+          { text: "+50% dev speed" },
+        ],
+        summary:
+          "AI & computer vision system for real-time defect detection & segmentation with inpainting anonymization, GAN synthetics, INT8 pruning, and active learning.",
+        stack: "YOLOX · SAM · INT8 · SageMaker Pipelines · MLflow",
       },
       {
-        title: "Rail Wheel Bearing Inspection, for Baker Hughes",
-        body: "Measures defects in bearing images. Cut manual inspection time by 90%.",
+        title: "Rail Bearing Inspection",
+        subtitle: "Baker Hughes, Consultant / FDE",
+        icon: "layers",
+        highlights: [{ text: "-90% manual time", accent: true }],
+        summary:
+          "Defect detection and measurement with a Streamlit dashboard for statistical summaries and batch processing.",
+        stack: "Segmentation · Color masking · Contour analysis · Streamlit",
       },
       {
-        title: "Brand Compliance Checks, for Manchester United F.C.",
-        body: "Checks images against brand rules and identifies players by face.",
+        title: "Brand Checks",
+        subtitle: "Client : Manchester United F.C.",
+        icon: "shield",
+        highlights: [{ text: "Automated review" }, { text: "Face verification" }],
+        summary:
+          "Automated brand-compliance checks paired with FaceNet embeddings and kNN player face verification.",
+        stack: "Object detection · FaceNet · kNN",
       },
     ],
-  },
-];
-
-export const projects: {
-  title: string; href: string; summary: string; tags: string[];
-  image?: { src: string; alt: string }; art?: "detect" | "frcnn" | "currency";
-}[] = [
-  {
-    title: "Stable Diffusion Fine-Tuning",
-    image: { src: "/projects/stable-diffusion.jpg", alt: "Two pickup trucks generated by the fine-tuned model" },
-    href: "https://github.com/GirinChutia/StableDiffusion-FineTune-Dreambooth",
-    summary:
-      "Code for teaching an image generation model a new subject or style from a few photos, using Dreambooth and LoRA. It covers preparing the data through to generating images.",
-    tags: ["Diffusion", "LoRA", "PyTorch"],
-  },
-  {
-    title: "Object Detection Inference Interface",
-    art: "detect",
-    href: "https://github.com/GirinChutia/Object-Detection-Inference-Interface",
-    summary:
-      "One Python package for running YOLOX and YOLOv3, v4, v6 and v7 with the same code, so you don't need a separate repository for each.",
-    tags: ["YOLO", "Python package"],
-  },
-  {
-    title: "SAM-ONNX",
-    image: { src: "/projects/sam-onnx.jpg", alt: "Segment Anything masks over two puppies" },
-    href: "https://github.com/GirinChutia/SAM_ONNX/",
-    summary:
-      "A small Python package that runs the Segment Anything model with ONNX Runtime and few dependencies.",
-    tags: ["Segmentation", "ONNX"],
-  },
-  {
-    title: "LIVECell Semantic Segmentation",
-    image: { src: "/projects/livecell.jpg", alt: "Predicted cell outlines overlaid on a microscope image" },
-    href: "https://github.com/GirinChutia/LiveCell-Segmentation",
-    summary:
-      "Outlines individual cells in microscope images from the LIVECell dataset, using the CANet model.",
-    tags: ["CANet", "Microscopy"],
-  },
-  {
-    title: "Faster R-CNN on a Custom COCO Dataset",
-    art: "frcnn",
-    href: "https://github.com/GirinChutia/FasterRCNN-Torchvision-FineTuning",
-    summary:
-      "Example code for fine-tuning torchvision's Faster R-CNN on any dataset in COCO format.",
-    tags: ["Detection", "COCO"],
-  },
-  {
-    title: "Indian Currency Recognition",
-    art: "currency",
-    href: "https://github.com/GirinChutia/IndCurr",
-    summary:
-      "A Streamlit app that looks at a photo of an Indian banknote and says which denomination it is. Built to help people check notes.",
-    tags: ["CNN", "Streamlit"],
   },
 ];
 
 export const awards = [
   {
-    result: "6th of 2,100+",
-    title: "BMW SORDI.ai Industrial AI Hackathon",
-    meta: "Global · 2022 · Microsoft, NVIDIA, BMW Group, QUT Design Academy",
-    summary:
-      "A four-month hackathon with more than 2,100 participants worldwide, on computer vision problems from manufacturing: object detection, tracking and active learning.",
-    links: [{ label: "Challenge", href: "https://sordi.ai/hackathon" }],
+    title: "BMW SORDI.ai Hackathon",
+    result: "6th / 2,100+",
+    meta: "Global industrial CV challenge · 2022 · Microsoft, NVIDIA, BMW Group.",
   },
   {
-    result: "2nd nationally",
-    title: "Summer Challenge on Writer Verification",
-    meta: "NCVPRIPG 2023 · Team InkSq",
-    summary:
-      "The task: decide whether two handwritten texts or signatures were written by the same person, to help catch fraud. Handwriting varies a lot between samples, even from one writer. We used Siamese networks and metric learning.",
-    links: [
-      { label: "Challenge", href: "https://vl2g.github.io/challenges/wv2023/" },
-      {
-        label: "Solution code",
-        href: "https://github.com/GirinChutia/NCVPRIPG2023_SummerChallengeOnWriterVerification_TeamInkSq",
-      },
-      { label: "Paper", href: "https://doi.org/10.1007/978-981-97-5212-6_15" },
-    ],
+    title: "NCVPRIPG Writer Verification",
+    result: "2nd India",
+    meta: "National challenge · 2023 · Team InkSq.",
   },
   {
-    result: "8th internationally",
-    title: "Multi-Class Abnormality Classification in Capsule Endoscopy",
-    meta: "CVIP 2024 · Capsule Vision Challenge",
-    summary:
-      "Sort frames from capsule endoscopy videos into types of abnormality. Some types are far rarer than others, which makes it hard. Trained on 37,607 frames and validated on 16,132. Mean AUC 0.98, balanced accuracy 0.83.",
-    links: [
-      {
-        label: "Solution write-up",
-        href: "https://github.com/GirinChutia/Misahub-Capsule-Vision-2024-Solution-eAI",
-      },
-      { label: "Preprint", href: "https://www.researchgate.net/publication/385172304" },
-    ],
+    title: "Capsule Vision Challenge",
+    result: "8th Global",
+    meta: "CVIP 2024 · Mean AUC 0.98, balanced acc 0.83.",
   },
 ];
 
-// Newest first. Author names are shown in order; site.name is highlighted.
-// An empty authors list means the full list isn't known: only "Girin Chutia and others" is shown.
-export const papers = [
+export const education = [
+  {
+    school: "IIT Madras",
+    dates: "2018 – 2020",
+    detail: "M.Tech, Clinical Engineering · CGPA 9.15 / 10",
+  },
+  {
+    school: "Assam Engineering College",
+    dates: "2013 – 2017",
+    detail: "B.E., Electrical Engineering · First Class",
+  },
+];
+
+export interface Paper {
+  venue: string;
+  year: string;
+  title: string;
+  href: string;
+  highlights: Highlight[];
+  summary: string;
+}
+
+export const papers: Paper[] = [
   {
     venue: "Springer LNEE",
     year: "2025",
     title: "NCVPRIPG 2023 Summer Challenge on Writer Verification",
     href: "https://link.springer.com/chapter/10.1007/978-981-97-5212-6_15",
-    authors: [
-      "Gyan Prabhat", "Abu Shahid", "Prajwal Gatti", "Manan Shah",
-      "Girin Chutia", "Arvind Kumar Sharma", "Anand Mishra",
-    ],
-    published: "Computer Vision, Pattern Recognition, Image Processing, and Graphics (NCVPRIPG 2023), pp. 129–139",
-    summary:
-      "The paper on the writer verification challenge, where my team, InkSq, placed 2nd. I'm one of seven authors.",
-    linkLabel: "Read on Springer",
-  },
-  {
-    venue: "Preprint",
-    year: "2024",
-    title:
-      "Multi-Class Abnormality Detection for Video Capsule Endoscopy Using EfficientViT, Weighted Loss, and Weighted Sampling Techniques",
-    href: "https://www.researchgate.net/publication/385172304",
-    authors: ["Girin Chutia"],
-    published: "ResearchGate, for the Capsule Vision 2024 Challenge",
-    summary:
-      "My entry for the Capsule Vision 2024 Challenge: sorting frames from capsule endoscopy videos into ten types of abnormality. Weighting the loss and the sampling keeps the model from ignoring the rare types. Mean AUC 0.98 and balanced accuracy 0.83 on the validation set.",
-    linkLabel: "Read on ResearchGate",
+    highlights: [{ text: "2nd nationally", accent: true }],
+    summary: "Siamese networks and metric learning for writer verification (Team InkSq).",
   },
   {
     venue: "Patent",
     year: "2024",
     title: "Method for Instance Segmentation of Densely Packed Objects",
     href: "https://patents.justia.com/inventor/girin-chutia",
-    authors: [],
-    published: "Patent, 25 September 2024",
-    summary: "A method for outlining each object separately when many objects are packed closely together.",
-    linkLabel: "See on Justia Patents",
+    highlights: [{ text: "Published patent", accent: true }],
+    summary: "Instance-level separation of densely overlapping industrial objects (Sept 2024).",
+  },
+  {
+    venue: "Preprint",
+    year: "CVIP 2024",
+    title: "Multi-Class Abnormality Detection for Video Capsule Endoscopy",
+    href: "https://www.researchgate.net/publication/385172304",
+    highlights: [
+      { text: "Mean AUC 0.98", accent: true },
+      { text: "Balanced acc 0.83" },
+      { text: "8th global" },
+    ],
+    summary: "EfficientViT with weighted loss & sampling across 10 imbalanced classes (53.7K frames).",
   },
   {
     venue: "IEEE iSES",
     year: "2022",
-    title:
-      "LW-μDCNN: A Lightweight CNN Model for Human Activity Classification using Radar micro-Doppler Signatures",
+    title: "LW-μDCNN: Lightweight CNN for Human Activity Classification",
     href: "https://ieeexplore.ieee.org/document/10027123",
-    authors: ["Girin Chutia", "Soumen Biswas", "Dhevendra Alagan Palanivel", "Sainarayanan Gopalakrishnan"],
-    published: "2022 IEEE International Symposium on Smart Electronic Systems (iSES)",
-    summary:
-      "A 7-layer convolutional neural network with 438,998 parameters that identifies human activity from radar signals. Quantization-aware training cut the model from 5.2 MB to 0.43 MB, about 12 times smaller, while it reached 97% accuracy and better F1 scores than earlier models. I also tried transfer learning with InceptionV3 and MobileNetV1.",
-    linkLabel: "Read on IEEE Xplore",
+    highlights: [
+      { text: "12× smaller (QAT)", accent: true },
+      { text: "97% accuracy" },
+      { text: "439K params" },
+    ],
+    summary: "7-layer radar micro-Doppler CNN compressed from 5.2 MB to 0.43 MB via quantization-aware training.",
   },
 ];
 
-export const education = [
-  { school: "IIT Madras", degree: "M.Tech, Clinical Engineering", dates: "2018 – 2020", note: "CGPA 9.15 / 10" },
-  { school: "Assam Engineering College", degree: "B.E., Electrical Engineering", dates: "2013 – 2017", note: "First Class" },
+export const featuredProjects = [
+  {
+    title: "Stable Diffusion LoRA",
+    tag: "PyTorch",
+    href: "https://github.com/GirinChutia/StableDiffusion-FineTune-Dreambooth",
+    image: "/projects/stable-diffusion.jpg",
+    alt: "Fine-tuned Stable Diffusion output",
+    summary: "Few-shot Dreambooth & LoRA fine-tuning workflow from dataset prep to generation.",
+  },
+  {
+    title: "SAM-ONNX",
+    tag: "ONNX",
+    href: "https://github.com/GirinChutia/SAM_ONNX/",
+    image: "/projects/sam-onnx.jpg",
+    alt: "SAM-ONNX segmentation masks",
+    summary: "Minimal-dependency Python package running Segment Anything via ONNX Runtime.",
+  },
+  {
+    title: "LIVECell Segmentation",
+    tag: "CANet",
+    href: "https://github.com/GirinChutia/LiveCell-Segmentation",
+    image: "/projects/livecell.jpg",
+    alt: "LIVECell microscopy segmentation",
+    summary: "Microscopy cell outlining trained on the LIVECell dataset.",
+  },
 ];
+
+export const archiveProjects = [
+  {
+    title: "YOLO Inference Interface",
+    href: "https://github.com/GirinChutia/Object-Detection-Inference-Interface",
+    summary: "Unified wrapper for YOLOX, YOLOv3, v4, v6, v7",
+  },
+  {
+    title: "Faster R-CNN Custom COCO",
+    href: "https://github.com/GirinChutia/FasterRCNN-Torchvision-FineTuning",
+    summary: "Reference fine-tuning code on COCO datasets",
+  },
+  {
+    title: "Indian Currency Recognition",
+    href: "https://github.com/GirinChutia/IndCurr",
+    summary: "Banknote CNN classifier + Streamlit app",
+  },
+];
+
+export const tools = [
+  { id: "codex", name: "Codex" },
+  { id: "opencode", name: "OpenCode" },
+  { id: "claude", name: "Claude" },
+  { id: "langchain", name: "LangChain / LangGraph" },
+  { id: "python", name: "Python" },
+  { id: "pytorch", name: "PyTorch" },
+  { id: "tensorflow", name: "TensorFlow" },
+  { id: "onnx", name: "ONNX" },
+  { id: "opencv", name: "OpenCV" },
+  { id: "fastapi", name: "FastAPI" },
+  { id: "docker", name: "Docker" },
+  { id: "kubernetes", name: "Kubernetes" },
+  { id: "aws", name: "AWS" },
+  { id: "mlflow", name: "MLflow" },
+  { id: "git", name: "Git" },
+] as const;
