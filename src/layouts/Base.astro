@@ -10,8 +10,8 @@ const { title, description = site.description } = Astro.props;
 const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const nav = [
-  { href: "/#work", label: "Work" },
-  { href: "/#recognition", label: "Recognition" },
+  { href: "/#projects", label: "Projects" },
+  { href: "/#awards", label: "Awards" },
   { href: "/#research", label: "Research" },
   { href: "/#contact", label: "Contact" },
 ];
@@ -36,15 +36,13 @@ const nav = [
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
     />
     <script is:inline>
       (function () {
         var t;
         try { t = localStorage.getItem("theme"); } catch (e) {}
-        if (t !== "light" && t !== "dark") {
-          t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        }
+        if (t !== "light" && t !== "dark") t = "dark";
         document.documentElement.dataset.theme = t;
       })();
     </script>

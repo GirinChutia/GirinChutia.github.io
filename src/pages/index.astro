@@ -5,16 +5,15 @@ import { site, facts, projects, awards } from "../data/site";
 
 <Base>
   <section class="wrap intro">
-    <p class="eyebrow">{site.role} · Computer vision</p>
-    <h1>Building systems that learn to <em>see</em>.</h1>
+    <h1>AI engineer working on <span class="acc">computer vision</span>.</h1>
     <p class="lede">
-      I'm Girin. I work on computer vision and deep learning: object detection, segmentation,
-      generative models, and the tooling that takes them from notebook to real use.
+      I'm Girin. I train models that look at images: finding objects, outlining them, and
+      generating new pictures. I also work on making those models smaller and easier to run.
     </p>
     <p class="actions">
-      <a href="#work">Selected work</a>
-      <a href={site.github}>GitHub</a>
-      <a href={`mailto:${site.email}`}>Email</a>
+      <a class="btn" href="#projects">See projects</a>
+      <a class="btn ghost" href={site.github}>GitHub</a>
+      <a class="btn ghost" href={`mailto:${site.email}`}>Email</a>
     </p>
     <dl class="facts">
       {facts.map((f) => (
@@ -26,8 +25,8 @@ import { site, facts, projects, awards } from "../data/site";
     </dl>
   </section>
 
-  <section class="wrap section" id="work">
-    <h2 class="label">Selected work</h2>
+  <section class="wrap section" id="projects">
+    <h2 class="label">Projects</h2>
     <ul class="entries">
       {projects.map((p) => (
         <li>
@@ -39,8 +38,8 @@ import { site, facts, projects, awards } from "../data/site";
     </ul>
   </section>
 
-  <section class="wrap section" id="recognition">
-    <h2 class="label">Recognition</h2>
+  <section class="wrap section" id="awards">
+    <h2 class="label">Awards</h2>
     <ul class="entries">
       {awards.map((a) => (
         <li>
@@ -68,13 +67,12 @@ import { site, facts, projects, awards } from "../data/site";
           </a>
         </h3>
         <p>
-          A 7-layer lightweight CNN with 438,998 parameters that classifies human activity from
-          radar micro-Doppler signatures. Quantization-aware training shrank the model from 5.2 MB
-          to 0.43 MB (about 12× smaller) while reaching 97% accuracy and stronger F1 scores than
-          prior state-of-the-art models. Transfer learning with InceptionV3 and MobileNetV1 was
-          also explored.
+          A 7-layer convolutional neural network with 438,998 parameters that identifies human
+          activity from radar signals. Quantization-aware training cut the model from 5.2 MB to
+          0.43 MB, about 12 times smaller, while it reached 97% accuracy and better F1 scores than
+          earlier models. I also tried transfer learning with InceptionV3 and MobileNetV1.
         </p>
-        <p class="links"><a href="https://ieeexplore.ieee.org/document/10027123">Read on IEEE Xplore ↗</a></p>
+        <p class="links"><a href="https://ieeexplore.ieee.org/document/10027123">Read the paper ↗</a></p>
       </li>
     </ul>
   </section>
@@ -82,14 +80,8 @@ import { site, facts, projects, awards } from "../data/site";
   <section class="wrap section" id="contact">
     <h2 class="label">Contact</h2>
     <div class="entries">
-      <p class="lede">
-        Happy to talk about computer vision, deep learning, research collaborations, or a
-        problem that needs both.
-      </p>
-      <p>
-        <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
-      </p>
-      <p class="links"><a href={site.github}>GitHub ↗</a></p>
+      <p class="lede">Email me about computer vision, deep learning or research projects.</p>
+      <p><a class="mail" href={`mailto:${site.email}`}>{site.email}</a></p>
     </div>
   </section>
 </Base>
