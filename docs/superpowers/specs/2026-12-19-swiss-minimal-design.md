@@ -15,9 +15,9 @@ The current site reads closer to an entry-level AI engineer portfolio: dark neon
 - Keep the header minimal and sticky with right-aligned numbered navigation (`01 Experience`, `02 Research`, `03 Open Source`, `04 Recognition`, plus `Writing` so the existing blog stays discoverable) — no duplicate left-hand label.
 - Replace the hero bio paragraph and dot-box canvas with the custom monochrome **Vector / Attention Field** canvas (`Field.astro`): directional ticks aligning toward drifting `AGENTS`, `EVALS`, `GENAI`, and `VISION` crosshair anchors and the cursor, connected by curved attention threads with short-trail signal pulses and hover focus contour rings. Respects `prefers-reduced-motion` and pauses when off-screen.
 - Lead `01 Experience` with **real Ford and HCL SVG marks** (`CompanyLogo.astro`), crisp engineering SVG icons, plain-English **outcome chips**, one-line technical summary, and subtle stack line — grounded strictly in `Girin_Chutia_CV.pdf`:
-  - **Ford Present:** `2K+ MAU`, `5K+ decks/mo`, `0 hallucinations` — schema-only LLM prompting + deterministic chart engine, 4-tier failover, atomic rollback, LLM-as-judge evals (`Gemini · GPT · Vertex AI · Cloud Run`).
-  - **Accessories Media Gen:** `Deployed on ford.com`, `First approved AI imagery` — text-free generation + SVG branding in a checkpointed LangGraph loop scored against a geometric contract (`GPT-Image · LangGraph · Stencil conditioning · K8s / Helm`).
-  - **Insights Studio:** `Source-linked figures` — multi-agent research tool (briefs, Kano analyses) with stats in tested code outside the LLM (`Codex app-server · MCP · FastAPI`).
+  - **Ford Present:** `2K+ MAU`, `5K+ decks/mo`, `Deterministic data charts` — schema-only LLM prompting + deterministic chart engine, 4-tier failover, atomic rollback, LLM-as-judge evals (`Gemini · GPT · Vertex AI · Cloud Run`).
+  - **Accessories Media Gen:** `Deployed on ford.com`, `Ford's first approved AI imagery in US NA` — text-free generation + SVG branding in a checkpointed LangGraph loop scored against a geometric contract (`GPT-Image · LangGraph · Stencil conditioning · K8s / Helm`).
+  - **Insights Studio:** `Agentic R&D for Ford's Product Concepting Team` — multi-agent research tool (briefs, Kano analyses) with stats in tested code outside the LLM (`Codex app-server · MCP · FastAPI`).
   - **Aircraft Engine Inspection (Baker Hughes):** `>30 FPS edge`, `+33.6% P/R`, `+10% Dice`, `-80% data collection time`, `+50% dev speed` (`YOLOX · SAM · INT8 · SageMaker Pipelines · MLflow`).
   - **Rail Wheel Bearing Inspection (Baker Hughes):** `-90% manual time` (`Segmentation · Color masking · Contour analysis · Streamlit`).
   - **Brand Compliance Checks (Manchester United F.C.):** `Automated review`, `Face verification` (`Object detection · FaceNet · kNN`).
@@ -33,7 +33,8 @@ The current site reads closer to an entry-level AI engineer portfolio: dark neon
 ## Anti-Goals (Must Avoid)
 - No "Dossier" label, no duplicate left-hand brand text in the header, no hero bio paragraph, no redundant 4-metric hero strip.
 - No vague or jargon-heavy chips (`Live · ford.com`, `Legal & marketing approved`, `Immutable citations`, `Editable PPTX & PDF`, `0 text artifacts`, `-80% data wait`, `Player ID`).
-- No AI-slop copy, neon green accents, sparkle icons, or placeholder project SVGs on featured cards.
+- Remove the horizontal line above the hero contact links so nothing cuts through the `Vector / Attention Field` anchors.
+- Rename `01 Production Experience` → `01 Experience`, and omit the `Co-author` chip on the Springer paper.
 
 ## Approaches Considered
 1. **Research Lab Editorial** — Light-first warm paper with `Newsreader` serif display, slate-blue accent, and signal strip. Strong credibility, slightly softer/warmer. *Not picked.*
