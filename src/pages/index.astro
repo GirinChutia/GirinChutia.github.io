@@ -1,0 +1,11 @@
+---
+import Base from "../layouts/Base.astro";
+import home from "../fragments/home.html?raw";
+---
+
+<Base
+  title="Girin Chutia — Field Notes & Scrapbook"
+  description="Girin Chutia is an AI engineer working on computer vision and deep learning — hackathon placements, open-source CV tooling, and published research."
+>
+  <Fragment set:html={home} />
+</Base>
