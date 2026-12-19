@@ -15,6 +15,7 @@ const minutes = readingTime(post.body ?? "");
 
 <Base title={post.data.title} description={post.data.description}>
   <article class="wrap post">
+    <div class="inner">
     <p class="back"><a href="/writing/">← Writing</a></p>
     <h1>{post.data.title}</h1>
     <p class="meta">
@@ -23,6 +24,7 @@ const minutes = readingTime(post.body ?? "");
     </p>
     <div class="prose">
       <Content />
+    </div>
     </div>
   </article>
 </Base>
