@@ -46,6 +46,6 @@ The current site reads closer to an entry-level AI engineer portfolio: dark neon
 
 ## Builder Calls / Open Details
 - Keep `Writing` as a quiet link in the header nav so the Astro blog stays reachable.
-- Default to light mode (`#ffffff`), matching the approved Swiss Minimal prototype; leave dark-mode toggle out unless requested during approval (keeps the palette disciplined and avoids maintaining two sets of monochrome contrast rules).
+- Default to light mode (`#ffffff` / `#0f0f0f`) with a minimal monochrome **light/dark toggle** in the header (`#0d0d0e` / `#f4f4f5`, persisted in `localStorage`). Company logos remain on white rounded tiles for brand fidelity in both modes, and the `Field.astro` canvas updates ink colors dynamically on toggle.
 - Ensure full mobile responsiveness (`<= 760px`) and `prefers-reduced-motion` support.
 - Update `<meta>` / theme tokens so `/writing/` pages share `Inter` + `IBM Plex Mono` and crisp white/black typography seamlessly.
