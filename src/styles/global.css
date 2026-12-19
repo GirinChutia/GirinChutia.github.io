@@ -74,7 +74,6 @@ a:hover { color: var(--accent); text-decoration-color: currentColor; }
   -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent 0%, #000 45%), linear-gradient(to bottom, #000 70%, transparent); mask-composite: intersect; }
 @media (max-width: 48rem) { .field { opacity: 0.3; } }
 .hero .intro { position: relative; padding-bottom: clamp(4rem, 10vw, 7rem); }
-.role { margin: 0 0 1.25rem; font: 500 0.8125rem/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 .intro { padding-top: clamp(4rem, 11vw, 8rem); }
 h1 { margin: 0; max-width: 16ch; font: 600 clamp(2.6rem, 6.4vw, 5rem)/1.04 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
 .lede { margin: 2rem 0 0; max-width: var(--measure); font-size: clamp(1.125rem, 1.6vw, 1.3rem); line-height: 1.6; color: var(--muted); text-wrap: pretty; }
