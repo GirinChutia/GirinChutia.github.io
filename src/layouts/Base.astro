@@ -10,11 +10,11 @@ const { title, description = site.description } = Astro.props;
 const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const nav = [
+  { href: "/#work", label: "Work" },
   { href: "/#projects", label: "Projects" },
-  { href: "/#awards", label: "Awards" },
-  { href: "/#research", label: "Research" },
+  { href: "/#research", label: "Papers" },
   { href: "/writing/", label: "Writing" },
-  { href: "/#contact", label: "Contact" },
+  { href: site.cv, label: "CV" },
 ];
 ---
 
@@ -31,6 +31,11 @@ const nav = [
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL("/og.png", Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Girin Chutia, Senior ML Engineer at Ford" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="color-scheme" content="light dark" />
     <link rel="alternate" type="application/rss+xml" title="Writing" href="/rss.xml" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -71,6 +76,8 @@ const nav = [
         <span>© {new Date().getFullYear()} {site.name}</span>
         <span class="links">
           <a href={site.github}>GitHub</a>
+          <a href={site.linkedin}>LinkedIn</a>
+          <a href={site.cv}>CV</a>
           <a href={`mailto:${site.email}`}>Email</a>
         </span>
       </div>

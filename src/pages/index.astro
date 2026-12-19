@@ -1,32 +1,77 @@
 ---
+import Glyph from "../components/Glyph.astro";
+import ProjectArt from "../components/ProjectArt.astro";
+import CompanyLogo from "../components/CompanyLogo.astro";
 import Base from "../layouts/Base.astro";
 import Field from "../components/Field.astro";
-import { site, projects, awards, papers } from "../data/site";
+import { site, work, projects, awards, papers, education } from "../data/site";
 ---
 
 <Base>
   <section class="hero">
     <Field />
     <div class="wrap intro">
-    <p class="role">AI Engineer · Computer vision</p>
-    <h1 id="hero-name">{site.name}</h1>
-    <p class="lede">
-      I work on object detection, segmentation and image generation, and on shrinking models
-      so they run on small devices.
-    </p>
-    <p class="actions">
-      <a class="btn" href="#projects">See projects</a>
-      <a class="btn ghost" href={site.github}>GitHub</a>
-      <a class="btn ghost" href={`mailto:${site.email}`}>Email</a>
-    </p>
+      <h1 id="hero-name">{site.name}</h1>
+      <p class="lede">
+        Most of what I've built started as “let me just try something”.
+      </p>
+      <dl class="focus">
+        <div><dt>Now</dt><dd>Agentic Systems &amp; Evals · Generative AI Models for Image &amp; Video Generation</dd></div>
+        <div><dt>Before</dt><dd>Visual Inspection Systems (Computer Vision: Object Detection, Segmentation and Tracking) · Image Processing</dd></div>
+      </dl>
+      <p class="actions">
+        <a class="btn" href={site.cv} download>Download CV</a>
+        <a class="btn ghost" href={site.linkedin}>LinkedIn</a>
+        <a class="btn ghost" href={site.github}>GitHub</a>
+        <a class="btn ghost" href={`mailto:${site.email}`}>Email</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="wrap section" id="work">
+    <h2 class="label"><Glyph name="work" />Work</h2>
+    <div class="jobs">
+      {work.map((job) => (
+        <article class="job">
+          <header class="job-head">
+            <div class="job-id">
+              <CompanyLogo name={job.logo} label={job.org} />
+              <div>
+                <h3>{job.org}</h3>
+                <p class="job-role">{job.role}, {job.place}</p>
+              </div>
+            </div>
+            <p class="job-dates">{job.dates}</p>
+          </header>
+          <ul class="job-items">
+            {job.items.map((it) => (
+              <li>
+                <h4>{it.title}</h4>
+                <p>
+                  {it.body}
+                  {it.link && <> <a href={it.link.href}>{it.link.label} ↗</a></>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+      <p class="links cv-more"><a href={site.cv} download>Full details in my CV (PDF) ↓</a></p>
     </div>
   </section>
 
   <section class="wrap section" id="projects">
-    <h2 class="label">Projects</h2>
+    <h2 class="label"><Glyph name="projects" />Projects</h2>
     <ul class="cards">
       {projects.map((p) => (
         <li class="card">
+          <div class="card-media">
+            {p.image ? (
+              <img src={p.image.src} alt={p.image.alt} loading="lazy" decoding="async" />
+            ) : (
+              p.art && <ProjectArt scene={p.art} />
+            )}
+          </div>
           <h3><a href={p.href}>{p.title}<span class="arrow" aria-hidden="true">↗</span></a></h3>
           <p>{p.summary}</p>
           <ul class="tags" aria-label="Tags">
@@ -38,7 +83,7 @@ import { site, projects, awards, papers } from "../data/site";
   </section>
 
   <section class="wrap section" id="awards">
-    <h2 class="label">Awards</h2>
+    <h2 class="label"><Glyph name="awards" />Awards</h2>
     <ul class="rows">
       {awards.map((a) => (
         <li>
@@ -59,7 +104,7 @@ import { site, projects, awards, papers } from "../data/site";
   </section>
 
   <section class="wrap section" id="research">
-    <h2 class="label">Research</h2>
+    <h2 class="label"><Glyph name="papers" />Papers &amp; patents</h2>
     <ul class="rows">
       {papers.map((p) => (
         <li>
@@ -70,9 +115,13 @@ import { site, projects, awards, papers } from "../data/site";
           <div class="body">
             <h3><a href={p.href}>{p.title}</a></h3>
             <p class="by">
-              {p.authors.map((a, i) => (
-                <>{i > 0 && ", "}{a === site.name ? <span class="me">{a}</span> : a}</>
-              ))}
+              {p.authors.length === 0 ? (
+                <><span class="me">{site.name}</span> and others</>
+              ) : (
+                p.authors.map((a, i) => (
+                  <>{i > 0 && ", "}{a === site.name ? <span class="me">{a}</span> : a}</>
+                ))
+              )}
             </p>
             <p class="venue">{p.published}</p>
             <p>{p.summary}</p>
@@ -83,11 +132,33 @@ import { site, projects, awards, papers } from "../data/site";
     </ul>
   </section>
 
+  <section class="wrap section" id="education">
+    <h2 class="label"><Glyph name="education" />Education</h2>
+    <ul class="rows">
+      {education.map((e) => (
+        <li>
+          <div class="side">
+            <p class="meta">{e.dates}</p>
+          </div>
+          <div class="body">
+            <h3>{e.school}</h3>
+            <p class="by">{e.degree} · {e.note}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
   <section class="wrap section contact" id="contact">
-    <h2 class="label">Contact</h2>
+    <h2 class="label"><Glyph name="contact" />Contact</h2>
     <div>
-      <p class="lede">Email me about computer vision, deep learning or research projects.</p>
+      <p class="lede">Email me about machine learning, computer vision or LLM work.</p>
       <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
+      <p class="links">
+        <a href={site.linkedin}>LinkedIn ↗</a>
+        <a href={site.github}>GitHub ↗</a>
+        <a href={site.cv} download>CV (PDF) ↓</a>
+      </p>
     </div>
   </section>
 </Base>
