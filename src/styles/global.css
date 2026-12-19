@@ -103,7 +103,7 @@ h1 { margin: 0; max-width: 16ch; font: 600 clamp(2.6rem, 6.4vw, 5rem)/1.04 var(-
 .jobs { display: grid; gap: 2.75rem; }
 .job-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--rule); }
 .job-id { display: flex; align-items: center; gap: 1rem; }
-.logo { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--text); }
+.logo { flex: none; display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); color: var(--text); }
 .job-head h3 { margin: 0; font: 600 1.375rem/1.25 var(--display); letter-spacing: -0.02em; }
 .job-role { margin: 0.25rem 0 0; color: var(--muted); }
 .job-dates { margin: 0; font: 400 0.875rem/1.4 var(--mono); color: var(--muted); }
