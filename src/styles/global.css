@@ -77,6 +77,10 @@ a:hover { color: var(--accent); text-decoration-color: currentColor; }
 .intro { padding-top: clamp(4rem, 11vw, 8rem); }
 h1 { margin: 0; max-width: 16ch; font: 600 clamp(2.6rem, 6.4vw, 5rem)/1.04 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
 .lede { margin: 2rem 0 0; max-width: var(--measure); font-size: clamp(1.125rem, 1.6vw, 1.3rem); line-height: 1.6; color: var(--muted); text-wrap: pretty; }
+.focus { margin: 1.75rem 0 0; max-width: var(--measure); display: grid; gap: 0.5rem; }
+.focus div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 1rem; align-items: baseline; }
+.focus dt { font: 500 0.75rem/1.6 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.focus dd { margin: 0; color: var(--text); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 2.25rem 0 0; }
 .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.65rem 1.15rem; border: 1px solid var(--text); background: var(--text); color: var(--bg); border-radius: 8px; font-size: 0.9375rem; font-weight: 500; text-decoration: none; }
 .btn:hover { color: var(--bg); opacity: 0.86; }
