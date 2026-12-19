@@ -38,15 +38,35 @@
       r: b.r * (w < 700 ? 0.7 : 1),
     });
 
+    // a soft spot of light that follows the mouse (mouse and trackpad only)
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0, a: 0, ta: 0 };
+    if (!reduce && matchMedia("(pointer: fine)").matches) {
+      const host = canvas.parentElement!;
+      host.addEventListener("pointermove", (e) => {
+        const r = canvas.getBoundingClientRect();
+        pointer.tx = e.clientX - r.left; pointer.ty = e.clientY - r.top; pointer.ta = 1;
+        if (pointer.a === 0) { pointer.x = pointer.tx; pointer.y = pointer.ty; }
+      });
+      host.addEventListener("pointerleave", () => { pointer.ta = 0; });
+    }
+
     const draw = (t: number) => {
       ctx.clearRect(0, 0, w, h);
       const centers = blobs.map((b) => pos(b, t));
+      pointer.x += (pointer.tx - pointer.x) * 0.12;
+      pointer.y += (pointer.ty - pointer.y) * 0.12;
+      pointer.a += (pointer.ta - pointer.a) * 0.08;
+      if (pointer.a < 0.01 && pointer.ta === 0) pointer.a = 0;
       for (let y = GAP / 2; y < h; y += GAP) {
         for (let x = GAP / 2; x < w; x += GAP) {
           let v = 0;
           for (const c of centers) {
             const dx = x - c.x, dy = y - c.y;
             v += Math.exp(-(dx * dx + dy * dy) / (c.r * c.r));
+          }
+          if (pointer.a > 0) {
+            const px = x - pointer.x, py = y - pointer.y;
+            v += 0.75 * pointer.a * Math.exp(-(px * px + py * py) / (90 * 90));
           }
           v += 0.06 * Math.sin(x * 0.02 + t * 0.4) * Math.cos(y * 0.025 - t * 0.3);
           v = Math.max(0, Math.min(1, v));

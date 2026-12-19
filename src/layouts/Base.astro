@@ -31,6 +31,11 @@ const nav = [
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL("/og.png", Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Girin Chutia, Senior ML Engineer at Ford" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="color-scheme" content="light dark" />
     <link rel="alternate" type="application/rss+xml" title="Writing" href="/rss.xml" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
