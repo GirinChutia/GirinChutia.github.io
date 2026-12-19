@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { site, facts, projects, awards } from "../data/site";
+import { site, projects, awards } from "../data/site";
 ---
 
 <Base>
@@ -15,14 +15,6 @@ import { site, facts, projects, awards } from "../data/site";
       <a class="btn ghost" href={site.github}>GitHub</a>
       <a class="btn ghost" href={`mailto:${site.email}`}>Email</a>
     </p>
-    <dl class="facts">
-      {facts.map((f) => (
-        <div>
-          <dt>{f.label}</dt>
-          <dd>{f.value}</dd>
-        </div>
-      ))}
-    </dl>
   </section>
 
   <section class="wrap section" id="projects">

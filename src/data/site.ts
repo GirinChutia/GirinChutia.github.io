@@ -7,13 +7,6 @@ export const site = {
     "Girin Chutia is an AI engineer working on computer vision: finding and outlining things in images, generating images, and fitting models onto small devices.",
 };
 
-export const facts = [
-  { label: "BMW SORDI.ai hackathon rank", value: "6 of 2,100+" },
-  { label: "Competition podiums", value: "2" },
-  { label: "Capsule Vision 2024, mean AUC", value: "0.98" },
-  { label: "IEEE paper", value: "2023" },
-];
-
 export const projects = [
   {
     title: "Stable Diffusion Fine-Tuning",
