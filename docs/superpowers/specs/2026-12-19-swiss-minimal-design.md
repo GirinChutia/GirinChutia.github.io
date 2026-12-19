@@ -12,7 +12,7 @@ The current site reads closer to an entry-level AI engineer portfolio: dark neon
 
 ## Goals
 - Replace the neon-green dark-first layout with a crisp, print-grade **Swiss Minimal** design (`#ffffff` background, `#0f0f0f` ink, `2px` heavy section/header rules, `1px` hairlines, `tabular-nums`, `Inter` + `IBM Plex Mono`).
-- Keep the header minimal and sticky with right-aligned numbered navigation (`01 Experience`, `02 Research`, `03 Open Source`, `04 Recognition`, plus `Writing` so the existing blog stays discoverable) — no duplicate left-hand label.
+- Keep the header minimal and sticky with right-aligned numbered navigation (`01 Experience`, `02 Recognition`, `03 Research`, `04 Open Source`, plus `Writing` so the existing blog stays discoverable) — no duplicate left-hand label.
 - Replace the hero bio paragraph and dot-box canvas with the custom monochrome **Vector / Attention Field** canvas (`Field.astro`): directional ticks aligning toward drifting `AGENTS`, `EVALS`, `GENAI`, and `VISION` crosshair anchors and the cursor, connected by curved attention threads with short-trail signal pulses and hover focus contour rings. Respects `prefers-reduced-motion` and pauses when off-screen.
 - Lead `01 Experience` with **real Ford and HCL SVG marks** (`CompanyLogo.astro`), crisp engineering SVG icons, plain-English **outcome chips**, one-line technical summary, and subtle stack line — grounded strictly in `Girin_Chutia_CV.pdf`:
   - **Ford Parts & Accessories : AI Asset Generation:** `Deployed on ford.com`, `Ford's first approved AI imagery in US NA` — text-free generation + SVG branding in a checkpointed LangGraph loop scored against a geometric contract (`GPT-Image · LangGraph · Stencil conditioning · K8s / Helm`).
@@ -21,9 +21,10 @@ The current site reads closer to an entry-level AI engineer portfolio: dark neon
   - **Aircraft Engine Inspection (Baker Hughes):** `>30 FPS edge`, `+33.6% P/R`, `+10% Dice`, `-80% data collection time`, `+50% dev speed` (`YOLOX · SAM · INT8 · SageMaker Pipelines · MLflow`).
   - **Rail Wheel Bearing Inspection (Baker Hughes):** `-90% manual time` (`Segmentation · Color masking · Contour analysis · Streamlit`).
   - **Brand Compliance Checks (Manchester United F.C.):** `Automated review`, `Face verification` (`Object detection · FaceNet · kNN`).
-- Unify `02 Publications & Patent` with the same monochrome highlight chips (`2nd nationally`, `Published patent`, `Mean AUC 0.98`, `Balanced acc 0.83`, `8th global`, `12× smaller (QAT)`, `97% accuracy`, `439K params`).
-- Upgrade `03 Open Source` to display the 3 real project screenshots (`stable-diffusion.jpg`, `sam-onnx.jpg`, `livecell.jpg`) in grayscale-to-color hover frames, with the 3 earlier repos (`Object Detection Inference Interface`, `Faster R-CNN Custom COCO`, `Indian Currency Recognition`) tucked cleanly into a compact 3-column strip underneath.
-- Keep `04 Recognition & Education`, CV download (`/Girin_Chutia_CV.pdf`), `/writing/` blog, `/rss.xml`, sitemap, and `.github/workflows/deploy.yml` completely intact.
+- Place `02 Recognition & Education` immediately after `01 Experience` (followed by `03 Publications & Patent` and `04 Open Source`).
+- Unify `03 Publications & Patent` with the same monochrome highlight chips (`2nd nationally`, `Published patent`, `Mean AUC 0.98`, `Balanced acc 0.83`, `8th global`, `12× smaller (QAT)`, `97% accuracy`, `439K params`).
+- Upgrade `04 Open Source` to display the 3 real project screenshots (`stable-diffusion.jpg`, `sam-onnx.jpg`, `livecell.jpg`) in grayscale-to-color hover frames, with the 3 earlier repos (`Object Detection Inference Interface`, `Faster R-CNN Custom COCO`, `Indian Currency Recognition`) tucked cleanly into a compact 3-column strip underneath.
+- Keep CV download (`/Girin_Chutia_CV.pdf`), `/writing/` blog, `/rss.xml`, sitemap, and `.github/workflows/deploy.yml` completely intact.
 
 ## Non-Goals
 - No new frameworks, build steps, or third-party animation libraries.
