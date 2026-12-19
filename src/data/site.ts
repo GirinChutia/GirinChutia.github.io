@@ -110,8 +110,6 @@ export const projects: {
 export const awards = [
   {
     result: "6th of 2,100+",
-    rank: "6",
-    rankNote: "of 2,100+ worldwide",
     title: "BMW SORDI.ai Industrial AI Hackathon",
     meta: "Global · 2022 · Microsoft, NVIDIA, BMW Group, QUT Design Academy",
     summary:
@@ -120,8 +118,6 @@ export const awards = [
   },
   {
     result: "2nd nationally",
-    rank: "2",
-    rankNote: "in India",
     title: "Summer Challenge on Writer Verification",
     meta: "NCVPRIPG 2023 · Team InkSq",
     summary:
@@ -137,8 +133,6 @@ export const awards = [
   },
   {
     result: "8th internationally",
-    rank: "8",
-    rankNote: "internationally",
     title: "Multi-class abnormality classification in capsule endoscopy",
     meta: "CVIP 2024 · Capsule Vision Challenge",
     summary:

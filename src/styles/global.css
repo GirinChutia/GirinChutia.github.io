@@ -148,8 +148,6 @@ h1 { margin: 0; max-width: 16ch; font: 600 clamp(2.6rem, 6.4vw, 5rem)/1.04 var(-
   .rows > li { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0 2.5rem; }
 }
 .rows .side { margin: 0 0 0.75rem; }
-.rows .rank { margin: 0; font: 600 3rem/1 var(--display); letter-spacing: -0.04em; color: var(--accent); font-variant-numeric: tabular-nums; }
-.rows .rank .hash { font-size: 0.55em; vertical-align: 0.55em; margin-right: 0.05em; opacity: 0.7; }
 .rows .result { margin: 0; font: 600 1.0625rem/1.35 var(--display); color: var(--accent); letter-spacing: -0.01em; }
 .rows .side .meta { margin: 0.35rem 0 0; font: 400 0.8125rem/1.5 var(--mono); color: var(--muted); }
 .rows h3 { margin: 0; font: 600 1.25rem/1.35 var(--display); letter-spacing: -0.015em; text-wrap: balance; }

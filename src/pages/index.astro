@@ -84,8 +84,7 @@ import { site, work, projects, awards, papers, education } from "../data/site";
       {awards.map((a) => (
         <li>
           <div class="side">
-            <p class="rank" aria-label={a.result}><span class="hash">#</span>{a.rank}</p>
-            <p class="meta">{a.rankNote}</p>
+            <p class="result">{a.result}</p>
           </div>
           <div class="body">
             <h3>{a.title}</h3>
