@@ -1,0 +1,84 @@
+---
+import Arrow from "../components/Arrow.astro";
+import Base from "../layouts/Base.astro";
+import PageHead from "../components/PageHead.astro";
+import { papers, awards, education } from "../data/site";
+---
+
+<Base title="Research" description="Publications, a patent, competition results and education of Girin Chutia.">
+  <div class="wrap">
+    <PageHead title="Research" dek="Papers, a patent, a few leaderboards, and where I studied." />
+
+    <section class="sec">
+      <h2 class="hand-label is-blue">Publications &amp; Patent</h2>
+      <ul class="rows">
+        {papers.map((p) => (
+          <li>
+            <p class="meta side"><span class="venue">{p.venue}</span><br />{p.year}</p>
+            <div class="body">
+              <h3><a href={p.href}>{p.title}<Arrow /></a></h3>
+              <div class="chips">
+                {p.highlights.map((h) => (
+                  <span class:list={["chip", { accent: h.accent }]}>{h.text}</span>
+                ))}
+              </div>
+              <p class="summary">{p.summary}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="sec">
+      <h2 class="hand-label is-ochre">Recognition</h2>
+      <ul class="rows">
+        {awards.map((a) => (
+          <li>
+            <p class="meta side"><span class="chip accent">{a.result}</span></p>
+            <div class="body">
+              <h3>{a.title}</h3>
+              <p class="summary meta-line">{a.meta}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="sec last">
+      <h2 class="hand-label is-lilac">Education</h2>
+      <ul class="rows">
+        {education.map((e) => (
+          <li>
+            <p class="meta side">{e.dates}</p>
+            <div class="body">
+              <h3>{e.school}</h3>
+              <p class="summary meta-line">{e.detail}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .sec { padding: var(--s-3) 0 var(--s-2); border-top: 1px solid var(--rule); }
+  .sec.last { padding-bottom: var(--s-4); }
+  .rows { list-style: none; margin: var(--s-1) 0 0; padding: 0; }
+  .rows li {
+    display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--s-1h);
+    padding: var(--s-1h) 0; border-top: 1px solid var(--rule);
+  }
+  .rows li:first-child { border-top: 0; }
+  .side { margin: 0; padding-top: 0.3rem; }
+  .venue { color: var(--body); font-weight: 500; }
+  .body { max-width: 40rem; }
+  h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-item); line-height: 1.3; margin: 0 0 0.5rem; color: var(--ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+  .chips:empty { display: none; }
+  .summary { margin: 0; }
+  .meta-line { color: var(--muted); font-size: var(--fs-small); }
+  @media (max-width: 640px) {
+    .rows li { grid-template-columns: 1fr; gap: 0.2rem; }
+  }
+</style>

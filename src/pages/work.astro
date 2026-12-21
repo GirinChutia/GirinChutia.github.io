@@ -1,0 +1,104 @@
+---
+import Base from "../layouts/Base.astro";
+import CompanyLogo from "../components/CompanyLogo.astro";
+import PageHead from "../components/PageHead.astro";
+import { work, tools } from "../data/site";
+---
+
+<Base title="Work" description="Production ML work at Ford and HCL Technologies: agentic systems, generative media pipelines and industrial computer vision.">
+  <div class="wrap">
+    <PageHead title="Work" dek="Production ML at Ford and, before that, HCL." />
+
+    {work.map((job) => (
+      <section class="org">
+        <header class="org-head">
+          <CompanyLogo name={job.logo} label={job.org} />
+          <div>
+            <h2>{job.org}</h2>
+            <p class="role">{job.role}</p>
+            <p class="meta">{job.dates} · {job.place}</p>
+          </div>
+        </header>
+        <ul class="items">
+          {job.items.map((it) => (
+            <li>
+              <span class="ico-cell">
+                {it.icon === "image" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>}
+                {it.icon === "file" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>}
+                {it.icon === "slides" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>}
+                {it.icon === "gauge" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="1.5"/></svg>}
+                {it.icon === "layers" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>}
+                {it.icon === "shield" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>}
+              </span>
+              <div class="body">
+                <h3>
+                  {it.title}
+                  {it.subtitle && <span class="meta sub">{it.subtitle}</span>}
+                </h3>
+                <div class="chips">
+                  {it.highlights.map((h) => (
+                    <span class:list={["chip", { accent: h.accent }]}>{h.text}</span>
+                  ))}
+                </div>
+                <p class="summary">{it.summary}</p>
+                <p class="stack">{it.stack}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <section class="tools" aria-labelledby="tools-h">
+      <h2 id="tools-h" class="hand-label is-sage">Tools I reach for</h2>
+      <ul class="tool-row">
+        {tools.map((t) => (
+          <li>
+            {t.id === "codex" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="14" y1="5" x2="10" y2="19"/></svg>}
+            {t.id === "opencode" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 10 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>}
+            {t.id === "claude" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3L5.3 18.7"/></svg>}
+            {t.id === "langchain" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>}
+            {t.id === "python" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.9 2C7.4 2 7.7 3.9 7.7 3.9v2h4.4v.6H5.9S3 6.2 3 10.7s2.5 4.3 2.5 4.3H7v-2.1s-.1-2.5 2.5-2.5h4.3s2.4 0 2.4-2.3V4.4S16.6 2 11.9 2zm-2.4 1.4a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6zm2.6 18.6c4.5 0 4.2-1.9 4.2-1.9v-2h-4.4v-.6h6.2s2.9.3 2.9-4.2-2.5-4.3-2.5-4.3H17v2.1s.1 2.5-2.5 2.5h-4.3s-2.4 0-2.4 2.3v3.7s-.4 2.4 4.3 2.4zm2.4-1.4a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6z"/></svg>}
+            {t.id === "pytorch" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.005 0L4.952 7.053a9.865 9.865 0 000 14.022 9.866 9.866 0 0014.022 0c3.984-3.9 3.986-10.205.085-14.023l-1.744 1.743c2.904 2.905 2.904 7.634 0 10.538s-7.634 2.904-10.538 0-2.904-7.634 0-10.538l4.647-4.646.582-.665zm3.568 3.899a1.327 1.327 0 00-1.327 1.327 1.327 1.327 0 001.327 1.328A1.327 1.327 0 0016.9 5.226 1.327 1.327 0 0015.573 3.9z"/></svg>}
+            {t.id === "tensorflow" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1.292 5.856L11.54 0v24l-4.095-2.378V7.603l-6.168 3.564.015-5.31zm21.43 5.311l-.014-5.31L12.46 0v24l4.095-2.378V14.87l3.092 1.788-.018-4.618-3.074-1.756V7.603l6.168 3.564z"/></svg>}
+            {t.id === "onnx" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><circle cx="12" cy="12" r="3"/></svg>}
+            {t.id === "opencv" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M14.8 9.2a3.6 3.6 0 1 0-5.6 0"/><path d="M9.6 15.2a3.6 3.6 0 1 0-3.2 4.6"/><path d="M17.6 19.8a3.6 3.6 0 1 0-3.2-4.6"/></svg>}
+            {t.id === "fastapi" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.375 0 0 5.375 0 12c0 6.627 5.375 12 12 12 6.626 0 12-5.373 12-12 0-6.625-5.373-12-12-12zm-.624 21.62v-7.528H7.19L13.203 2.38v7.528h4.029L11.376 21.62z"/></svg>}
+            {t.id === "docker" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></svg>}
+            {t.id === "kubernetes" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20.5 6.8 21.5 16.5 12 22 2.5 16.5 3.5 6.8"/><circle cx="12" cy="12" r="3"/><path d="M12 9V4M14.6 10.5l4.4-2.5M14.6 13.5l4.4 2.5M12 15v5M9.4 13.5L5 16M9.4 10.5L5 8"/></svg>}
+            {t.id === "aws" && <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><text x="12" y="13" text-anchor="middle" fill="currentColor" font-family="Inter, sans-serif" font-weight="700" font-size="9.5" letter-spacing="-0.03em">aws</text><path d="M4.2 16.8c4.6 2.9 10.6 2.9 15.2 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M17.6 15.6l2.4.7-.6 2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>}
+            {t.id === "mlflow" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 6.5 3.4"/><path d="M8.5 14.5c1-2.5 3-3.5 5.5-2.5"/></svg>}
+            {t.id === "git" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.546 10.93L13.067.452c-.604-.603-1.582-.603-2.188 0L8.708 2.627l2.76 2.76c.645-.215 1.379-.07 1.889.441.516.515.658 1.258.438 1.9l2.658 2.66c.645-.223 1.387-.078 1.9.435.721.72.721 1.884 0 2.604-.719.719-1.881.719-2.6 0-.539-.541-.674-1.337-.404-1.996L12.86 8.955v6.525c.176.086.342.203.488.348.713.721.713 1.883 0 2.6-.719.721-1.889.721-2.609 0-.719-.719-.719-1.879 0-2.598.182-.18.387-.316.605-.406V8.835c-.217-.091-.424-.222-.6-.401-.545-.545-.676-1.342-.396-2.009L7.636 3.7.45 10.881c-.6.605-.6 1.584 0 2.189l10.48 10.477c.604.604 1.582.604 2.186 0l10.43-10.43c.605-.603.605-1.582 0-2.187"/></svg>}
+            <span>{t.name}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .org { padding: var(--s-3) 0; border-top: 1px solid var(--rule); }
+  .org-head { display: flex; gap: var(--s-1); align-items: center; margin-bottom: var(--s-2); }
+  .org-head h2 { font-family: var(--display); font-weight: 400; font-size: var(--fs-section); line-height: 1.15; margin: 0; color: var(--ink); }
+  .org-head p { margin: 0; }
+  .role { color: var(--body); font-style: italic; }
+  .items { list-style: none; margin: 0; padding: 0; }
+  .items li {
+    display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: var(--s-1);
+    padding: var(--s-1h) 0; border-top: 1px solid var(--rule);
+  }
+  .items li:first-child { border-top: 0; }
+  .ico-cell { color: var(--muted); padding-top: 0.3rem; }
+  .ico { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .body { max-width: 40rem; }
+  h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-item); margin: 0 0 0.4rem; color: var(--ink); line-height: 1.3; }
+  .sub { display: block; margin-top: 0.1rem; font-weight: 400; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+  .summary { margin: 0 0 0.5rem; }
+  .stack { margin: 0; font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
+  .tools { padding: var(--s-3) 0 var(--s-4); border-top: 1px solid var(--rule); }
+  .tool-row { list-style: none; margin: var(--s-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.7rem 1.6rem; }
+  .tool-row li { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--muted); font-size: var(--fs-small); }
+  .tool-row svg { width: 1.1rem; height: 1.1rem; flex: none; }
+</style>

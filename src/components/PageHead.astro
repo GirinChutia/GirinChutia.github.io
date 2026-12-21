@@ -1,0 +1,8 @@
+---
+interface Props { title: string; dek?: string }
+const { title, dek } = Astro.props;
+---
+<header class="page-head">
+  <h1>{title}</h1>
+  {dek && <p class="dek">{dek}</p>}
+</header>

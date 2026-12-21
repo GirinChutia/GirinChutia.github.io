@@ -1,0 +1,107 @@
+---
+// Quiet halftone field: a slow ripple of dot sizes moving through a grid.
+// Purely ambient (no interaction, no caption). One dot carries the brand red,
+// echoing the red full stop in the wordmark and the quote.
+// The still frame (reduced motion / paused) is a frozen moment of the same ripple.
+
+interface Props {
+  class?: string;
+}
+const { class: cls } = Astro.props;
+
+const COLS = 18;
+const ROWS = 13;
+const STEP = 24;
+const W = COLS * STEP;
+const H = ROWS * STEP;
+const R = STEP * 0.3; // max dot radius
+const PERIOD = 8; // seconds per ripple cycle
+const WAVES = 1.6; // ripple rings visible across the field
+
+// Ripple source sits off-centre, lower left, so the motion has a direction.
+const src = { x: W * 0.28, y: H * 0.72 };
+const maxDist = Math.hypot(W, H) * 0.85;
+const accent = { i: 12, j: 3 };
+
+const dots = [] as { x: number; y: number; delay: number; s: number; o: number; red: boolean }[];
+for (let j = 0; j < ROWS; j++) {
+  for (let i = 0; i < COLS; i++) {
+    const x = i * STEP + STEP / 2;
+    const y = j * STEP + STEP / 2;
+    const phase = (Math.hypot(x - src.x, y - src.y) / maxDist) * WAVES; // in cycles
+    // Soft elliptical vignette so the field has a shape rather than a hard edge.
+    const nx = (x - W / 2) / (W / 2);
+    const ny = (y - H / 2) / (H / 2);
+    const fade = Math.max(0, 1 - (nx * nx + ny * ny) * 0.85) ** 1.4;
+    dots.push({
+      x,
+      y,
+      delay: -(phase * PERIOD), // negative: the field is already mid-ripple on first paint
+      s: 0.3 + 0.7 * (0.5 + 0.5 * Math.cos(phase * 2 * Math.PI)), // frozen frame of the same wave
+      o: 0.06 + 0.74 * fade,
+      red: i === accent.i && j === accent.j,
+    });
+  }
+}
+---
+
+<div class:list={["dot-field", cls]} aria-hidden="true">
+  <svg viewBox={`0 0 ${W} ${H}`} focusable="false" style={`--period:${PERIOD}s`}>
+    {dots.map((d) => (
+      <circle
+        cx={d.x}
+        cy={d.y}
+        r={R}
+        class:list={{ red: d.red }}
+        fill-opacity={d.red ? 1 : d.o.toFixed(2)}
+        style={`--delay:${d.delay.toFixed(2)}s;--s:${d.s.toFixed(3)}`}
+      />
+    ))}
+  </svg>
+</div>
+<script is:inline>
+  // Nonessential loop: run only while the field is on screen.
+  (function () {
+    var el = document.currentScript && document.currentScript.previousElementSibling;
+    if (!el || !("IntersectionObserver" in window)) return;
+    new IntersectionObserver(function (es) {
+      var e = es[es.length - 1];
+      // Only pause when there is a real viewport and the field is outside it.
+      var hasRoot = e.rootBounds && e.rootBounds.height > 0;
+      el.classList.toggle("paused", hasRoot && !e.isIntersecting);
+    }).observe(el);
+  })();
+</script>
+
+<style>
+  .dot-field {
+    width: 100%;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  circle {
+    fill: var(--ink);
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(var(--s));
+    animation: ripple var(--period) cubic-bezier(0.45, 0, 0.55, 1) var(--delay) infinite;
+  }
+  circle.red {
+    fill: var(--mark);
+  }
+  .paused circle {
+    animation-play-state: paused;
+  }
+  @keyframes ripple {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(0.3);
+    }
+  }
+</style>

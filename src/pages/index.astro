@@ -1,222 +1,254 @@
 ---
 import Base from "../layouts/Base.astro";
-import Field from "../components/Field.astro";
-import CompanyLogo from "../components/CompanyLogo.astro";
-import {
-  site,
-  work,
-  awards,
-  education,
-  papers,
-  featuredProjects,
-  archiveProjects,
-  tools,
-} from "../data/site";
-import { getPosts, formatDate } from "../lib/posts";
+import HeroArt from "../components/HeroArt.astro";
+import Doodle from "../components/Doodle.astro";
+import { site, featuredProjects } from "../data/site";
+import { getPosts } from "../lib/posts";
 
 const posts = await getPosts();
+const latest = posts[0];
+const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
 ---
 
 <Base>
-  <div class="masthead">
-    <Field />
-    <div class="wrap masthead-inner">
-      <div class="mh-grid">
-        <div>
-          <h1 id="hero-name">{site.name}</h1>
-          <p class="role-line">{site.companyLine}</p>
-        </div>
+  <div class="wrap home">
+    <section class="hero">
+      <div class="hero-text">
+        <figure class="quote">
+          <blockquote>
+            <p>
+              <span class="caps">The purpose of computing</span>
+              <span class="ital">is insight,</span>
+              <span class="caps">not numbers<span class="dot">.</span></span>
+            </p>
+          </blockquote>
+          <figcaption>Richard Hamming, <cite>Numerical Methods for Scientists and Engineers</cite>, 1962</figcaption>
+        </figure>
+        <h1 class="intro">{site.name}<span>{site.role} at Ford, Chennai</span></h1>
       </div>
+      <HeroArt class="hero-fig" />
+    </section>
 
-      <div class="contact-strip">
-        <a href={site.cv} download>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          CV (PDF)
-        </a>
-        <a href={`mailto:${site.email}`}>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-          {site.email}
-        </a>
-        <a href={site.linkedin}>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
-          LinkedIn
-        </a>
-        <a href={site.github}>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
-          GitHub
-        </a>
-      </div>
+    <div class="blocks">
+      <section class="block b1">
+        <div class="label-row">
+          <Doodle name="work" class="is-coral" />
+          <span class="hand-label is-coral">Work</span>
+        </div>
+        <p>
+          I'm a Senior ML Engineer at Ford Motor Company in Chennai, building production agentic systems. That
+          includes Ford Present (2K+ monthly users, 5K+ decks a month), Insights Studio for the Product Concepting
+          team, and Ford's first approved AI imagery for Parts &amp; Accessories in North America. Before that I
+          spent almost five years at HCL Technologies as a Senior Technical Lead, embedded with Baker Hughes on
+          real-time aircraft-engine inspection that runs at over 30 FPS on the edge.
+          <em class="aside">The <a href="/work/">work page</a> has the details.</em>
+        </p>
+      </section>
+
+      <section class="block b2">
+        <div class="label-row">
+          <Doodle name="research" class="is-blue" />
+          <span class="hand-label is-blue">Research</span>
+        </div>
+        <p>
+          I like work that ends up on paper too. My team’s writer verification work is published in Springer
+          LNEE (2nd nationally at NCVPRIPG). I hold a published patent on instance segmentation of densely packed
+          objects and worked on capsule-endoscopy abnormality detection (mean AUC 0.98). At IEEE iSES I shrank a
+          radar CNN 12× with quantization-aware training. I also placed 6th of 2,100+ at the BMW SORDI.ai
+          hackathon.
+          <em class="aside">More on the <a href="/research/">research page</a>.</em>
+        </p>
+      </section>
+
+      <section class="block b3">
+        <div class="label-row">
+          <Doodle name="projects" class="is-sage" />
+          <span class="hand-label is-sage">Projects</span>
+        </div>
+        <p>
+          On my own time I tinker in the open. <a href={proj("SAM-ONNX")}>SAM-ONNX</a> runs Segment Anything
+          through ONNX Runtime with minimal dependencies, <a href={proj("Stable Diffusion LoRA")}>Stable Diffusion fine-tuning</a> covers Dreambooth and LoRA from
+          dataset prep to generation, and <a href={proj("LIVECell Segmentation")}>LIVECell Segmentation</a> outlines cells in microscopy images.
+          <em class="aside">The rest lives on the <a href="/projects/">projects page</a>.</em>
+        </p>
+      </section>
+
+      <section class="block b4">
+        <div class="label-row">
+          <Doodle name="writing" class="is-ochre" />
+          <span class="hand-label is-ochre">Writing</span>
+        </div>
+        <p>
+          {latest ? (
+            <>
+              I write notes on what I learn along the way. The latest is{" "}
+              <a href={`/writing/${latest.id}/`}>{latest.data.title}</a>.
+            </>
+          ) : (
+            <>
+              I'm writing notes on agentic systems, evaluations and production computer vision. The first posts are
+              coming soon.
+            </>
+          )}
+          <em class="aside">
+            Everything is on the <a href="/writing/">writing page</a>, and there's an <a href="/rss.xml">RSS feed</a> if you like that sort of thing.
+          </em>
+        </p>
+      </section>
     </div>
-  </div>
 
-  <div class="wrap">
-    <section class="dossier-sec" id="experience">
-      <div class="sec-head"><span class="sec-num">01</span><h2>Experience</h2></div>
-
-      {work.map((job) => (
-        <article class="exp">
-          <div class="exp-top">
-            <div class="exp-dates">{job.dates}<br />{job.place}</div>
-            <div class="exp-org-row">
-              <CompanyLogo name={job.logo} label={job.org} />
-              <div>
-                <div class="exp-org">{job.org}</div>
-                <div class="exp-role">{job.role}</div>
-              </div>
-            </div>
-          </div>
-          <ul class="exp-items">
-            {job.items.map((it) => (
-              <li>
-                <span class="k-cell">
-                  {it.icon === "image" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>}
-                  {it.icon === "file" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>}
-                  {it.icon === "slides" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>}
-                  {it.icon === "gauge" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="1.5"/></svg>}
-                  {it.icon === "layers" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>}
-                  {it.icon === "shield" && <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>}
-                  <span>
-                    {it.title}
-                    {it.subtitle && <span class="k-sub">{it.subtitle}</span>}
-                  </span>
-                </span>
-                <span class="v">
-                  <div class="hl-row">
-                    {it.highlights.map((h) => (
-                      <span class:list={["hl", { accent: h.accent }]}>{h.text}</span>
-                    ))}
-                  </div>
-                  {it.summary}
-                  <div class="tech-line">{it.stack}</div>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </article>
-      ))}
-    </section>
-
-    <section class="dossier-sec" id="awards">
-      <div class="sec-head"><span class="sec-num">02</span><h2>Recognition &amp; Education</h2></div>
-      <div class="two-col">
-        <ul class="idx-list">
-          {awards.map((a) => (
-            <li>
-              <div class="idx-title">{a.title}<span>{a.result}</span></div>
-              <p class="idx-desc">{a.meta}</p>
-            </li>
-          ))}
-        </ul>
-        <ul class="idx-list">
-          {education.map((e) => (
-            <li>
-              <div class="idx-title">{e.school}<span>{e.dates}</span></div>
-              <p class="idx-desc">{e.detail}</p>
-            </li>
-          ))}
-        </ul>
+    <section class="closing measure">
+      <div class="label-row center">
+        <Doodle name="hello" class="is-lilac" />
+        <span class="hand-label is-lilac">Hello</span>
       </div>
-    </section>
-
-    <section class="dossier-sec" id="research">
-      <div class="sec-head"><span class="sec-num">03</span><h2>Publications &amp; Patent</h2></div>
-      <ul class="pub-list">
-        {papers.map((p) => (
-          <li>
-            <div class="pub-meta"><b>{p.venue}</b>{p.year}</div>
-            <div class="pub-body">
-              <strong><a href={p.href}>{p.title} ↗</a></strong>
-              <div class="hl-row">
-                {p.highlights.map((h) => (
-                  <span class:list={["hl", { accent: h.accent }]}>{h.text}</span>
-                ))}
-              </div>
-              <span class="pub-summary">{p.summary}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-
-    <section class="dossier-sec" id="selected">
-      <div class="sec-head"><span class="sec-num">04</span><h2>Open Source</h2></div>
-      <div class="feat-grid">
-        {featuredProjects.map((p) => (
-          <a class="feat-card" href={p.href}>
-            <div class="thumb">
-              <img src={p.image} alt={p.alt} loading="lazy" decoding="async" />
-            </div>
-            <div class="feat-body">
-              <div class="feat-title">{p.title} <span>{p.tag}</span></div>
-              <p>{p.summary}</p>
-            </div>
-          </a>
-        ))}
-      </div>
-      <div class="arch-strip">
-        {archiveProjects.map((p) => (
-          <div class="arch-item">
-            <a href={p.href}>{p.title} ↗</a>
-            <p>{p.summary}</p>
-          </div>
-        ))}
-      </div>
-    </section>
-
-    <section class="dossier-sec" id="writing">
-      <div class="sec-head"><span class="sec-num">05</span><h2>Writing</h2></div>
-      {posts.length > 0 ? (
-        <ul class="pub-list">
-          {posts.slice(0, 4).map((p) => (
-            <li>
-              <div class="pub-meta">
-                <b><time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time></b>
-                {p.data.draft && "draft"}
-              </div>
-              <div class="pub-body">
-                <strong><a href={`/writing/${p.id}/`}>{p.data.title} →</a></strong>
-                <span class="pub-summary">{p.data.description}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div class="two-col writing-row">
-          <p class="writing-note">
-            Notes on agentic systems, evaluations, and production computer vision. First posts coming soon.
-          </p>
-          <div class="writing-links">
-            <a href="/writing/">Archive (/writing/) →</a>
-            <a href="/rss.xml">RSS feed ↗</a>
-          </div>
-        </div>
-      )}
-    </section>
-
-    <section class="dossier-sec" id="tools">
-      <div class="sec-head"><span class="sec-num">06</span><h2>Tools &amp; Technologies</h2></div>
-      <div class="tools-grid" aria-label="Tools and technologies">
-        {tools.map((t) => (
-          <div class="tool-tile">
-            {t.id === "codex" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="14" y1="5" x2="10" y2="19"/></svg>}
-            {t.id === "opencode" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 10 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>}
-            {t.id === "claude" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3L5.3 18.7"/></svg>}
-            {t.id === "langchain" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>}
-            {t.id === "python" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.9 2C7.4 2 7.7 3.9 7.7 3.9v2h4.4v.6H5.9S3 6.2 3 10.7s2.5 4.3 2.5 4.3H7v-2.1s-.1-2.5 2.5-2.5h4.3s2.4 0 2.4-2.3V4.4S16.6 2 11.9 2zm-2.4 1.4a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6zm2.6 18.6c4.5 0 4.2-1.9 4.2-1.9v-2h-4.4v-.6h6.2s2.9.3 2.9-4.2-2.5-4.3-2.5-4.3H17v2.1s.1 2.5-2.5 2.5h-4.3s-2.4 0-2.4 2.3v3.7s-.4 2.4 4.3 2.4zm2.4-1.4a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6z"/></svg>}
-            {t.id === "pytorch" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.005 0L4.952 7.053a9.865 9.865 0 000 14.022 9.866 9.866 0 0014.022 0c3.984-3.9 3.986-10.205.085-14.023l-1.744 1.743c2.904 2.905 2.904 7.634 0 10.538s-7.634 2.904-10.538 0-2.904-7.634 0-10.538l4.647-4.646.582-.665zm3.568 3.899a1.327 1.327 0 00-1.327 1.327 1.327 1.327 0 001.327 1.328A1.327 1.327 0 0016.9 5.226 1.327 1.327 0 0015.573 3.9z"/></svg>}
-            {t.id === "tensorflow" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1.292 5.856L11.54 0v24l-4.095-2.378V7.603l-6.168 3.564.015-5.31zm21.43 5.311l-.014-5.31L12.46 0v24l4.095-2.378V14.87l3.092 1.788-.018-4.618-3.074-1.756V7.603l6.168 3.564z"/></svg>}
-            {t.id === "onnx" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><circle cx="12" cy="12" r="3"/></svg>}
-            {t.id === "opencv" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M14.8 9.2a3.6 3.6 0 1 0-5.6 0"/><path d="M9.6 15.2a3.6 3.6 0 1 0-3.2 4.6"/><path d="M17.6 19.8a3.6 3.6 0 1 0-3.2-4.6"/></svg>}
-            {t.id === "fastapi" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.375 0 0 5.375 0 12c0 6.627 5.375 12 12 12 6.626 0 12-5.373 12-12 0-6.625-5.373-12-12-12zm-.624 21.62v-7.528H7.19L13.203 2.38v7.528h4.029L11.376 21.62z"/></svg>}
-            {t.id === "docker" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></svg>}
-            {t.id === "kubernetes" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20.5 6.8 21.5 16.5 12 22 2.5 16.5 3.5 6.8"/><circle cx="12" cy="12" r="3"/><path d="M12 9V4M14.6 10.5l4.4-2.5M14.6 13.5l4.4 2.5M12 15v5M9.4 13.5L5 16M9.4 10.5L5 8"/></svg>}
-            {t.id === "aws" && <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><text x="12" y="13" text-anchor="middle" fill="currentColor" font-family="Inter, sans-serif" font-weight="700" font-size="9.5" letter-spacing="-0.03em">aws</text><path d="M4.2 16.8c4.6 2.9 10.6 2.9 15.2 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M17.6 15.6l2.4.7-.6 2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>}
-            {t.id === "mlflow" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 6.5 3.4"/><path d="M8.5 14.5c1-2.5 3-3.5 5.5-2.5"/></svg>}
-            {t.id === "git" && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.546 10.93L13.067.452c-.604-.603-1.582-.603-2.188 0L8.708 2.627l2.76 2.76c.645-.215 1.379-.07 1.889.441.516.515.658 1.258.438 1.9l2.658 2.66c.645-.223 1.387-.078 1.9.435.721.72.721 1.884 0 2.604-.719.719-1.881.719-2.6 0-.539-.541-.674-1.337-.404-1.996L12.86 8.955v6.525c.176.086.342.203.488.348.713.721.713 1.883 0 2.6-.719.721-1.889.721-2.609 0-.719-.719-.719-1.879 0-2.598.182-.18.387-.316.605-.406V8.835c-.217-.091-.424-.222-.6-.401-.545-.545-.676-1.342-.396-2.009L7.636 3.7.45 10.881c-.6.605-.6 1.584 0 2.189l10.48 10.477c.604.604 1.582.604 2.186 0l10.43-10.43c.605-.603.605-1.582 0-2.187"/></svg>}
-            <span>{t.name}</span>
-          </div>
-        ))}
-      </div>
+      <p>
+        So yeah, that's me. If something here sounds like what you're working on, write to me at <a href={`mailto:${site.email}`}><strong>{site.email}</strong></a>. You can also grab my <a href={site.cv}>CV</a>, find me on <a href={site.linkedin}>LinkedIn</a>, or browse my code on <a href={site.github}>GitHub</a>.
+        <em class="aside">Don't be shy about reaching out.</em>
+      </p>
     </section>
   </div>
 </Base>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s-3);
+    align-items: center;
+    padding: var(--s-3) 0 var(--s-4);
+    border-bottom: 1px solid var(--rule);
+  }
+  .quote {
+    margin: 0;
+  }
+  .quote blockquote {
+    margin: 0;
+  }
+  .quote blockquote p {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: var(--fs-display);
+    line-height: 1.06;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+    margin: 0;
+    text-wrap: balance;
+  }
+  .quote blockquote p > span {
+    display: block;
+  }
+  .caps {
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .ital {
+    font-style: italic;
+  }
+  .dot {
+    color: var(--mark);
+  }
+  .quote figcaption {
+    margin-top: var(--s-1h);
+    font-size: var(--fs-small);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .quote figcaption::before {
+    content: "— ";
+  }
+  .quote cite {
+    font-style: italic;
+  }
+  .intro {
+    font-family: var(--serif);
+    font-size: var(--fs-body);
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--ink);
+    margin: var(--s-3) 0 0;
+  }
+  .intro span {
+    display: block;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--muted);
+  }
+  .hero :global(.hero-fig) {
+    max-width: 26rem;
+    justify-self: center;
+  }
+
+  .blocks {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s-4);
+    padding: var(--s-5) 0 var(--s-3);
+  }
+  .block p,
+  .closing p {
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    line-height: 1.65;
+    text-wrap: pretty;
+    color: var(--body);
+    margin: 0;
+  }
+  .block p :global(.aside),
+  .closing p :global(.aside) {
+    display: block;
+    margin-top: 0.5rem;
+  }
+  .label-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.4rem;
+  }
+  .label-row.center {
+    justify-content: center;
+  }
+  .label-row :global(.doodle) {
+    flex: none;
+  }
+  .label-row .hand-label {
+    display: inline-block;
+    transform: rotate(-2deg);
+    font-size: 1.55rem;
+  }
+  .is-coral { color: var(--c-coral); }
+  .is-blue { color: var(--c-blue); }
+  .is-sage { color: var(--c-sage); }
+  .is-ochre { color: var(--c-ochre); }
+  .is-lilac { color: var(--c-lilac); }
+
+  .closing {
+    margin: var(--s-2) auto var(--s-5);
+    text-align: center;
+  }
+
+  @media (min-width: 56rem) {
+    .hero {
+      grid-template-columns: 1.15fr 1fr;
+      gap: var(--s-4);
+      padding: var(--s-5) 0;
+    }
+    .hero :global(.hero-fig) {
+      max-width: none;
+    }
+    .blocks {
+      grid-template-columns: repeat(12, 1fr);
+      column-gap: var(--s-2);
+      row-gap: var(--s-4);
+    }
+    .block {
+      grid-column: span 7;
+    }
+    .b1 { grid-column: 1 / span 7; }
+    .b2 { grid-column: 6 / span 7; }
+    .b3 { grid-column: 2 / span 7; }
+    .b4 { grid-column: 5 / span 7; }
+    .block p { font-size: 1.08rem; }
+  }
+
+</style>

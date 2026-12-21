@@ -1,40 +1,45 @@
 ---
-import Glyph from "../../components/Glyph.astro";
 import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
 import { getPosts, formatDate } from "../../lib/posts";
 
 const posts = await getPosts();
 ---
 
-<Base title="Writing" description="Notes and write-ups by Girin Chutia on computer vision and deep learning.">
-  <section class="wrap intro">
-    <h1>Writing</h1>
-    <p class="lede">Notes and write-ups on computer vision and deep learning.</p>
-  </section>
-  <section class="wrap section">
-    <h2 class="label"><Glyph name="writing" />Posts</h2>
-    <div>
-    {posts.length === 0 ? (
-      <p class="empty">Nothing here yet.</p>
-    ) : (
-      <ul class="rows">
-        {posts.map((p) => (
-          <li>
-            <div class="side">
+<Base title="Writing" description="Notes on agentic systems, evaluations and production computer vision by Girin Chutia.">
+  <div class="wrap">
+    <PageHead title="Writing" dek="Notes on agentic systems, evaluations and production computer vision." />
+
+    <section class="list">
+      {posts.length === 0 ? (
+        <p class="aside empty">Nothing here yet — first posts coming soon.</p>
+      ) : (
+        <ul>
+          {posts.map((p) => (
+            <li>
               <p class="meta">
                 <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
                 {p.data.draft && " · draft"}
               </p>
-            </div>
-            <div class="body">
-              <h3><a href={`/writing/${p.id}/`}>{p.data.title}</a></h3>
-              <p>{p.data.description}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-    )}
-    <p class="links feed"><a href="/rss.xml">RSS feed</a></p>
-    </div>
-  </section>
+              <h2><a href={`/writing/${p.id}/`}>{p.data.title}</a></h2>
+              <p class="desc">{p.data.description}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p class="meta feed"><a href="/rss.xml">RSS feed</a></p>
+    </section>
+  </div>
 </Base>
+
+<style>
+  .list { padding: var(--s-2) 0 var(--s-4); max-width: 40rem; }
+  .empty { margin: 0 0 var(--s-2); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: var(--s-1h) 0; border-top: 1px solid var(--rule); }
+  li:first-child { border-top: 0; padding-top: 0; }
+  li .meta { margin: 0 0 0.2rem; }
+  h2 { font-family: var(--display); font-weight: 400; font-size: var(--fs-section); line-height: 1.2; margin: 0 0 0.4rem; }
+  .desc { margin: 0; }
+  .feed { margin-top: var(--s-2); padding-top: var(--s-1); border-top: 1px solid var(--rule); }
+</style>

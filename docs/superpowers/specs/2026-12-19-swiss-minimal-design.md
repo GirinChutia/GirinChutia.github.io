@@ -1,5 +1,7 @@
 # Swiss Minimal Portfolio Redesign — Design Spec
 
+> **Superseded** by `2026-12-21-editorial-design.md`.
+
 **Date:** 2026-12-19  
 **Branch:** `wide-layout`  
 **Size:** Small change (updates existing Astro home page, styles, hero canvas, header, and structured site data — no new framework or dependencies)
