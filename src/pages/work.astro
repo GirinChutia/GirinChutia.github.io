@@ -1,6 +1,5 @@
 ---
 import Base from "../layouts/Base.astro";
-import CompanyLogo from "../components/CompanyLogo.astro";
 import PageHead from "../components/PageHead.astro";
 import { work, tools } from "../data/site";
 ---
@@ -12,7 +11,6 @@ import { work, tools } from "../data/site";
     {work.map((job) => (
       <section class="org">
         <header class="org-head">
-          <CompanyLogo name={job.logo} label={job.org} />
           <div>
             <h2>{job.org}</h2>
             <p class="role">{job.role}</p>
