@@ -709,8 +709,8 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
   pre {
     margin: 0;
     font-family: var(--mono);
-    font-size: clamp(0.66rem, 2.9vw, 0.83rem);
-    line-height: 1.75;
+    font-size: clamp(0.58rem, 3.2vw, 0.83rem);
+    line-height: 2.1; /* room for a fingertip on each number */
     color: var(--body);
   }
   code {
@@ -765,6 +765,24 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
     padding: 0.15em 0.1em 0.05em;
     transition: background-color 0.3s, color 0.3s;
   }
+  /* A larger tap area than the text itself. */
+  .fn,
+  .prompt,
+  .num {
+    position: relative;
+  }
+  .fn::after,
+  .prompt::after,
+  .num::after {
+    content: "";
+    position: absolute;
+    inset: -0.35em -0.2em;
+  }
+  .num:focus-visible {
+    outline: 2px solid var(--link-hover);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
   .num:hover,
   .num.tuning,
   .num.held {
@@ -772,6 +790,9 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
     color: var(--bg);
   }
   @media (min-width: 56rem) {
+    pre {
+      line-height: 1.75;
+    }
     .strands {
       inset-block-start: 3.5rem;
       height: 37rem;
