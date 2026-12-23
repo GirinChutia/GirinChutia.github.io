@@ -1,0 +1,748 @@
+---
+// A small, real diffusion sampler whose pictures are alive. Each creature is a set of flowing
+// strands described by a formula (see `creatures`). Every dot starts as Gaussian noise and is
+// moved by the loop printed on the page: ask the denoiser where in the picture the dot most
+// likely belongs, step towards it, lower the noise, repeat. The pictures are known, so the
+// ideal denoiser (the posterior mean) is computed directly instead of by a trained network.
+// Clicking the prompt asks for the next creature; left alone, it moves on by itself. Moving
+// the pointer through a creature adds noise there, and the same loop takes it out again.
+// Reduced motion: a still creature, which still responds to the numbers it can show.
+const nums = {
+  count: { v: 8000, min: 500, max: 12000, step: 100, label: "Number of dots" },
+  step: { v: 0.015, min: 0.005, max: 0.3, step: 0.005, label: "Step size" },
+  start: { v: 0.6, min: 0.1, max: 1.5, step: 0.05, label: "Starting noise" },
+  floor: { v: 0.004, min: 0.002, max: 0.4, step: 0.001, label: "Noise left at the end" },
+};
+const dp = (step: number) => (step >= 1 ? 0 : step >= 0.01 ? 2 : 3);
+const attrs = (id: keyof typeof nums) => {
+  const n = nums[id];
+  return {
+    role: "slider",
+    tabindex: 0,
+    class: "num",
+    "data-num": id,
+    "data-step": n.step,
+    "aria-label": n.label,
+    "aria-valuemin": n.min,
+    "aria-valuemax": n.max,
+    "aria-valuenow": n.v,
+  };
+};
+// What denoise() does, without the shortcuts the script below takes for speed.
+const INSIDE = `
+function denoise(x, noise) {
+  let sum = 0, total = 0
+  for (const p of picture[prompt]) {
+    const d = distance(x, p) / noise
+    const w = exp(-d * d / 2)
+    sum += w * p
+    total += w
+  }
+  return sum / total
+}`;
+const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
+---
+
+<div class="strands" aria-hidden="true"><canvas></canvas></div>
+<div class="sketch">
+  <pre><code><span>{"let prompt = "}<button type="button" class="prompt">{'"a jellyfish"'}</button></span>
+<span class="note">{"// for each of "}<b {...attrs("count")}>{text("count")}</b>{" dots"}</span>
+<span>{"let step = "}<b {...attrs("step")}>{text("step")}</b></span>
+<span>{"let noise = "}<b {...attrs("start")}>{text("start")}</b>{", x = gaussian() * noise"}</span>
+<span>{"while (noise > "}<b {...attrs("floor")}>{text("floor")}</b>{") {"}</span>
+<span>{"  x += ("}<button type="button" class="fn" aria-expanded="false" aria-controls="denoise-code">denoise</button>{"(x, noise) - x) * step"}</span>
+<span>{"  noise -= noise * step"}</span>
+<span>{"}"}</span></code></pre>
+  <div class="inside" id="denoise-code">
+    <pre><code>{INSIDE}</code></pre>
+  </div>
+</div>
+
+<script>
+  const fn = document.querySelector<HTMLButtonElement>(".sketch .fn");
+  fn?.addEventListener("click", () => {
+    const open = fn.getAttribute("aria-expanded") !== "true";
+    fn.setAttribute("aria-expanded", String(open));
+    document.getElementById("denoise-code")?.classList.toggle("open", open);
+  });
+
+  const canvas = document.querySelector<HTMLCanvasElement>(".strands canvas");
+  const box = canvas?.parentElement;
+  const ctx = canvas?.getContext("2d");
+
+  if (canvas && box && ctx) {
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    const { sin, cos, exp, min, max, round, random, sqrt, PI } = Math;
+    const gaussian = () => sqrt(-2 * Math.log(1 - random())) * cos(2 * PI * random());
+
+    /* ---- the numbers in the code ---- */
+    type Num = { el: HTMLElement; v: number; min: number; max: number; step: number; dp: number };
+    const nums = {} as Record<"count" | "step" | "start" | "floor", Num>;
+    document.querySelectorAll<HTMLElement>("[data-num]").forEach((el) => {
+      nums[el.dataset.num as keyof typeof nums] = {
+        el,
+        v: Number(el.getAttribute("aria-valuenow")),
+        min: Number(el.getAttribute("aria-valuemin")),
+        max: Number(el.getAttribute("aria-valuemax")),
+        step: Number(el.dataset.step),
+        dp: el.textContent!.split(".")[1]?.length ?? 0,
+      };
+    });
+    const set = (n: Num, v: number) => {
+      n.v = min(n.max, max(n.min, round(v / n.step) * n.step));
+      const t = n.v.toFixed(n.dp);
+      if (n.el.textContent === t) return;
+      n.el.textContent = t;
+      n.el.setAttribute("aria-valuenow", t);
+    };
+
+    /* ---- the creatures: 96 strands each. u runs along a strand, i picks the strand. ----
+       Units are fractions of the picture's height, centred on 0, y pointing down.
+       z points at the viewer; c is the colour, from teal (0) through blue to coral (1). */
+    const LINES = 96;
+    const COLS = 48;
+    const out = { x: 0, y: 0, z: 0, c: 0 };
+    type Creature = (u: number, i: number, t: number) => void;
+    const put = (x: number, y: number, z: number, c: number, tilt: number, lean: number) => {
+      const yy = y * cos(tilt) + z * sin(tilt); // seen from a little above
+      out.x = x * cos(lean) - yy * sin(lean);
+      out.y = x * sin(lean) + yy * cos(lean);
+      out.z = z;
+      out.c = c;
+    };
+
+    const jellyfish: Creature = (u, i, t) => {
+      const lean = 0.2 + 0.05 * sin(t * 0.5);
+      const bob = 0.018 * sin(t * 1.3 - 0.9);
+      const BELL = 58;
+      if (i < BELL) {
+        const phi = (i / BELL) * 2 * PI + t * 0.06;
+        const squeeze = 0.5 + 0.5 * sin(t * 1.3 - u * 0.9);
+        const a = u * 1.9;
+        const r = 0.285 * sin(a) * (1 - 0.17 * squeeze * u);
+        const y = -0.4 + 0.2 * (1 - cos(a)) * (1 + 0.14 * squeeze) + 0.014 * cos(phi * 8) * u ** 6;
+        put(r * cos(phi), y + bob, r * sin(phi), 0.02 + 0.5 * u * u, 0.36, lean);
+        return;
+      }
+      const j = i - BELL;
+      const phi = (j / (LINES - BELL)) * 2 * PI + t * 0.06;
+      const squeeze = 0.5 + 0.5 * sin(t * 1.3 - 0.9 - u * 1.6);
+      const inner = j % 3 === 0; // frilly arms in the middle, long fine tentacles around them
+      const r = (inner ? 0.075 : 0.255 * (1 - 0.17 * squeeze)) * (1 - 0.35 * u);
+      const long = inner ? 0.44 : 0.56 + 0.12 * sin(j * 2.4);
+      const wave = inner ? 0.04 * u * sin(u * 13 - t * 1.9 + j) : 0.065 * u * sin(u * 6 - t * 1.4 + j * 0.5);
+      put(r * cos(phi) + wave, (inner ? -0.2 : -0.14) + u * long + bob, r * sin(phi) + wave * 0.5, 0.5 + 0.5 * min(1, u * 1.5), 0.36, lean);
+    };
+
+    const whale: Creature = (u, i, t) => {
+      const swim = (v: number) => 0.055 * sin(t * 1.1 - v * 2.6) * (0.2 + v * v * 1.3) - 0.06 * sin(v * PI) + 0.02 * sin(t * 0.55);
+      const girth = (v: number) => 0.262 * v ** 0.36 * (1 - v) ** 1.05 + 0.012 * v;
+      const spot = (v: number) => -0.5 + v * 0.8;
+      const lean = 0.12;
+      if (i < 62) {
+        // Strands are spaced evenly as seen from the side, so no edge turns into a hard line.
+        const near = i < 46;
+        const down = near ? (i + 0.5) / 46 : (i - 45.5) / 16; // back to belly
+        const h = down * 2 - 1;
+        const v = 0.004 + 0.996 * u;
+        const w = girth(v);
+        const jaw = h > 0 ? 1.12 - 0.25 * v : 0.82;
+        put(spot(v), swim(v) + h * w * jaw, (near ? 1 : -1) * sqrt(1 - h * h) * w, 0.04 + 0.86 * down ** 1.4, 0, lean);
+        return;
+      }
+      if (i < 84) {
+        // Tail flukes: strands fan out from the stem to the trailing edge.
+        const k = i - 62;
+        const side = k < 11 ? -1 : 1;
+        const f = (k % 11) / 10; // 0 follows the leading edge to the tip, 1 runs to the notch
+        const tipX = 0.15 - 0.075 * f - 0.05 * sin(PI * f);
+        const tipY = 0.2 * (1 - f) ** 1.15 + 0.008;
+        const bow = 0.075 * (1 - f) * sin(PI * u);
+        const flap = 0.05 * sin(t * 1.1 - 3.4) * u;
+        put(spot(1) - 0.012 + tipX * u ** 1.25, swim(1) + side * (tipY * u + bow * 0.55) * (side < 0 ? 1 : 0.72) + flap, side * 0.09 * u, 0.1 + 0.42 * u, 0, lean);
+        return;
+      }
+      // The near flipper, its strands ending one after another along the back edge.
+      const f = (i - 84) / 11;
+      const v = u * (1 - 0.42 * f * f);
+      const wide = (0.012 + 0.07 * f) * sin(PI * min(1, 0.12 + v * 0.88)) ** 0.7;
+      const a = 0.92 + 0.2 * sin(t * 0.9) + 0.35 * v;
+      put(spot(0.27) + cos(a) * v * 0.29 + sin(a) * wide * 0.9, swim(0.27) + 0.07 + sin(a) * v * 0.29 - cos(a) * wide * 0.9, 0.2, 0.12 + 0.5 * v, 0, lean);
+    };
+
+    const lotus: Creature = (u, i, t) => {
+      // 16 petals of 6 strands: 4 in the middle, then 5, then 7.
+      const petal = (i / 6) | 0;
+      const ring = petal < 4 ? 0 : petal < 9 ? 1 : 2;
+      const n = [4, 5, 7][ring];
+      const phi = ((petal - [0, 4, 9][ring] + ring * 0.37) / n) * 2 * PI + t * 0.09;
+      const across = ((i % 6) / 5) * 2 - 1;
+      const open = [0.3, 0.82, 1.3][ring] + 0.13 * sin(t * 0.7 - ring * 0.7);
+      const long = [0.44, 0.47, 0.49][ring];
+      const bend = open * (0.62 + 0.75 * u - 0.55 * u * u);
+      const rho = 0.02 + u * long * sin(bend);
+      const side = across * [0.1, 0.112, 0.118][ring] * sin(PI * u ** 0.8) ** 0.85;
+      const lift = u * long * cos(bend) + 0.35 * across * across * 0.09 * sin(PI * u);
+      put(rho * cos(phi) - side * sin(phi), 0.2 - lift, rho * sin(phi) + side * cos(phi), 0.03 + 0.97 * u ** 1.2, 0.5, 0);
+    };
+
+    const creatures: [string, Creature][] = [
+      ["a jellyfish", jellyfish],
+      ["a whale", whale],
+      ["a lotus in bloom", lotus],
+    ];
+    let subject = 0;
+    let T = 2.2;
+
+    // The picture as points, refreshed every frame.
+    const M = COLS * LINES;
+    const gx = new Float32Array(M);
+    const gy = new Float32Array(M);
+    const gz = new Float32Array(M);
+    const gc = new Float32Array(M);
+
+    // Lookups for the denoiser: with much noise a few points will do; with little, only near ones matter.
+    const SIDE = 40; // cells across an area of 2 x 2
+    const makeLevel = (stride: number, cell: number) => ({ stride, cell, start: new Int32Array(SIDE * SIDE + 1), list: new Int32Array(M) });
+    const levels = [makeLevel(7, 0.14), makeLevel(1, 0.05)];
+    const cellOf = (v: number, cell: number) => min(SIDE - 1, max(0, ((v + (SIDE * cell) / 2) / cell) | 0));
+    const paint = () => {
+      const creature = creatures[subject][1];
+      for (let i = 0, k = 0; i < LINES; i++) {
+        for (let c = 0; c < COLS; c++, k++) {
+          creature(c / (COLS - 1), i, T);
+          gx[k] = out.x;
+          gy[k] = out.y;
+          gz[k] = out.z;
+          gc[k] = out.c;
+        }
+      }
+      for (const { stride, cell, start, list } of levels) {
+        start.fill(0);
+        for (let k = 0; k < M; k += stride) start[cellOf(gy[k], cell) * SIDE + cellOf(gx[k], cell) + 1]++;
+        for (let b = 0; b < SIDE * SIDE; b++) start[b + 1] += start[b];
+        const next = start.slice();
+        for (let k = 0; k < M; k += stride) list[next[cellOf(gy[k], cell) * SIDE + cellOf(gx[k], cell)]++] = k;
+      }
+    };
+
+    /* ---- the denoiser: the average of the picture, weighted by how likely each point is ---- */
+    const est = { x: 0, y: 0, c: 0, pick: 0 };
+    const denoise = (x: number, y: number, s: number): void => {
+      const f = -0.5 / (s * s);
+      let w = 0;
+      let mx = 0;
+      let my = 0;
+      let mc = 0;
+      const see = (k: number) => {
+        const dx = gx[k] - x;
+        const dy = gy[k] - y;
+        const e = (dx * dx + dy * dy) * f;
+        if (e < -14) return;
+        const p = exp(e);
+        w += p;
+        mx += p * gx[k];
+        my += p * gy[k];
+        mc += p * gc[k];
+        if (random() * w < p) est.pick = k; // one real point, drawn at random by its weight
+      };
+      const L = s > 0.09 ? null : levels[s > 0.026 ? 0 : 1];
+      if (L) {
+        const cx = cellOf(x, L.cell);
+        const cy = cellOf(y, L.cell);
+        for (let b = max(0, cy - 1); b <= min(SIDE - 1, cy + 1); b++) {
+          const from = L.start[b * SIDE + max(0, cx - 1)];
+          const to = L.start[b * SIDE + min(SIDE - 1, cx + 1) + 1];
+          for (let n = from; n < to; n++) see(L.list[n]);
+        }
+      } else for (let k = 0; k < M; k += 31) see(k);
+      if (w < 1e-12) {
+        // Nothing near enough: ask again from further away.
+        if (s < 5) denoise(x, y, s * 2);
+        return;
+      }
+      est.x = mx / w;
+      est.y = my / w;
+      est.c = mc / w;
+    };
+
+    /* ---- the dots ---- */
+    const MAX = nums.count.max;
+    const x = new Float32Array(MAX); // position while moving; offset from its strand once settled
+    const y = new Float32Array(MAX);
+    const s = new Float32Array(MAX); // noise left in this dot
+    const tx = new Float32Array(MAX); // the denoiser's latest answer
+    const ty = new Float32Array(MAX);
+    const hue = new Float32Array(MAX).fill(0.5);
+    const at = new Float32Array(MAX); // where on the strands it settled: strand * COLS + place
+    const rest = new Uint8Array(MAX);
+    const until = new Float64Array(MAX); // when it starts moving
+    const goal = new Float32Array(MAX); // noise it is being pushed up to; 0 when it is not
+    // Each dot is pushed along one fixed random direction, so it glides rather than jitters.
+    const seedX = Float32Array.from({ length: MAX }, gaussian);
+    const seedY = Float32Array.from({ length: MAX }, gaussian);
+    const on = (g: Float32Array, d: number) => {
+      const k = at[d] | 0;
+      const f = at[d] - k;
+      return g[k] + (g[k + 1] - g[k]) * f;
+    };
+    const settle = (d: number, k: number) => {
+      // Somewhere between this point and its neighbour on the same strand.
+      const place = min(COLS - 1.001, max(0, (k % COLS) + random() - 0.5));
+      at[d] = k - (k % COLS) + place;
+      rest[d] = 1;
+    };
+    const release = (d: number) => {
+      if (!rest[d]) return;
+      x[d] += on(gx, d);
+      y[d] += on(gy, d);
+      hue[d] = on(gc, d);
+      tx[d] = x[d];
+      ty[d] = y[d];
+      rest[d] = 0;
+    };
+    const push = (d: number, to: number) => {
+      release(d);
+      if (!goal[d]) {
+        seedX[d] = gaussian();
+        seedY[d] = gaussian();
+      }
+      goal[d] = max(goal[d], to);
+      until[d] = 0;
+    };
+    const restart = (now: number, spread: number) => {
+      for (let d = 0; d < MAX; d++) {
+        s[d] = nums.start.v;
+        x[d] = tx[d] = gaussian() * s[d];
+        y[d] = ty[d] = gaussian() * s[d];
+        hue[d] = 0.5;
+        rest[d] = goal[d] = 0;
+        until[d] = now + random() * spread;
+      }
+    };
+    // Reduced motion: draw straight from the finished distribution.
+    const finished = () => {
+      for (let d = 0; d < MAX; d++) {
+        settle(d, (random() * M) | 0);
+        s[d] = nums.floor.v;
+        x[d] = seedX[d] * s[d];
+        y[d] = seedY[d] * s[d];
+      }
+    };
+
+    let noiseLeft = nums.floor.v; // follows the number on the page, smoothly
+    let turn = 0;
+    const advance = (now: number, dt: number) => {
+      const n = nums.count.v;
+      // The page's step is per 1/60 s; scale it so every screen runs at the same speed.
+      const step = 1 - (1 - nums.step.v) ** (dt * 60);
+      const swell = 1 - exp(-dt * 3);
+      noiseLeft += (nums.floor.v - noiseLeft) * (1 - exp(-dt * 7));
+      const floor = noiseLeft;
+      turn = (turn + 1) & 3;
+      for (let d = 0; d < n; d++) {
+        if (rest[d]) {
+          if (s[d] < floor * 0.995) {
+            // Noise turned up: add exactly the missing amount.
+            x[d] += (floor - s[d]) * seedX[d];
+            y[d] += (floor - s[d]) * seedY[d];
+            s[d] = floor;
+          } else if (s[d] > floor * 1.05) release(d); // turned down: back into the loop
+          continue;
+        }
+        if (now < until[d]) continue;
+        if (goal[d]) {
+          const more = (goal[d] - s[d]) * swell;
+          x[d] += more * seedX[d];
+          y[d] += more * seedY[d];
+          s[d] += more;
+          if (s[d] > goal[d] * 0.93) goal[d] = 0;
+          continue;
+        }
+        // The loop on the page. The denoiser is asked every fourth frame; dots move in all of them.
+        const last = s[d] * (1 - step) <= floor;
+        if ((d & 3) === turn || last) {
+          denoise(x[d], y[d], s[d]);
+          tx[d] = est.x;
+          ty[d] = est.y;
+          hue[d] += (est.c - hue[d]) * 0.25;
+        }
+        x[d] += (tx[d] - x[d]) * step;
+        y[d] += (ty[d] - y[d]) * step;
+        s[d] -= s[d] * step;
+        if (last) {
+          settle(d, est.pick);
+          since[d] = now;
+          x[d] -= on(gx, d); // from now on it moves with the creature
+          y[d] -= on(gy, d);
+        }
+      }
+    };
+
+    /* ---- drawing: a dot while noisy, a short stroke along its strand once settled ---- */
+    const RAMP = {
+      light: [[15, 118, 110], [52, 104, 192], [226, 104, 78]],
+      dark: [[60, 196, 178], [104, 150, 245], [255, 150, 112]],
+    };
+    const INKS = 20;
+    let W = 0;
+    let H = 0;
+    let size1 = 1; // pixels per unit
+    let midX = 0;
+    let midY = 0;
+    const size = () => {
+      const r = min(2, devicePixelRatio || 1);
+      W = box.clientWidth;
+      H = box.clientHeight;
+      canvas.width = W * r;
+      canvas.height = H * r;
+      ctx.setTransform(r, 0, 0, r, 0, 0);
+      const wide = matchMedia("(min-width: 56rem)").matches;
+      size1 = min(H * 0.93, W * (wide ? 0.5 : 0.9));
+      midX = wide ? min(W * 0.72, W / 2 + 330) : W / 2;
+      midY = H * 0.5;
+    };
+    const draw = (now: number) => {
+      const n = nums.count.v;
+      const ramp = RAMP[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
+      const make = () => Array.from({ length: INKS }, () => new Path2D());
+      const layers = [make(), make(), make()]; // far strokes, near strokes, loose dots
+      const reach = (W < 700 ? 7 : 12) / size1;
+      for (let d = 0; d < n; d++) {
+        if (!rest[d] && now < until[d]) continue;
+        let px = x[d];
+        let py = y[d];
+        let ux = 0;
+        let uy = 0;
+        let layer = 2;
+        let c = hue[d];
+        const clean = max(0, 1 - s[d] / 0.06);
+        if (rest[d]) {
+          const k = at[d] | 0;
+          const dx = gx[k + 1] - gx[k];
+          const dy = gy[k + 1] - gy[k];
+          const len = sqrt(dx * dx + dy * dy) || 1;
+          // Shorter where strands begin, end or bunch up, so tips stay fine.
+          const c0 = k % COLS;
+          const taper = min(1, (min(c0, COLS - 2 - c0) + 0.6) / 4);
+          const half = min((reach * clean * clean * min(1, age(d, now)) * taper) / len, 2.2);
+          ux = dx * half;
+          uy = dy * half;
+          px += on(gx, d);
+          py += on(gy, d);
+          c = on(gc, d);
+          if (clean > 0.35) layer = on(gz, d) < -0.03 ? 0 : 1;
+        }
+        const sx = midX + px * size1;
+        const sy = midY + py * size1;
+        if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) continue;
+        const p = layers[layer][min(INKS - 1, max(0, (c * INKS) | 0))];
+        ux = ux * size1 || 0.35;
+        uy *= size1;
+        p.moveTo(sx - ux, sy - uy);
+        p.lineTo(sx + ux, sy + uy);
+      }
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineCap = "round";
+      layers.forEach((paths, l) => {
+        ctx.globalAlpha = [0.34, 0.85, 0.7][l];
+        ctx.lineWidth = [1, 1.25, 2][l];
+        paths.forEach((p, q) => {
+          const f = (q / (INKS - 1)) * 2;
+          const k = f < 1 ? 0 : 1;
+          ctx.strokeStyle = `rgb(${ramp[k].map((c, j) => round(c + (ramp[k + 1][j] - c) * (f - k))).join(" ")})`;
+          ctx.stroke(p);
+        });
+      });
+    };
+    // Strokes grow out of their dots over half a second.
+    const since = new Float64Array(MAX);
+    const age = (d: number, now: number) => (still.matches ? 1 : (now - since[d]) / 500);
+
+    /* ---- the prompt ---- */
+    const promptEl = document.querySelector<HTMLButtonElement>(".sketch .prompt");
+    let typing = 0;
+    const ask = (next: number) => {
+      const before = creatures[subject][0];
+      const after = creatures[next][0];
+      for (let d = 0; d < MAX; d++) release(d); // let go of the old picture first, so no dot jumps
+      subject = next;
+      paint();
+      clearInterval(typing);
+      if (!promptEl) return;
+      if (still.matches) {
+        promptEl.textContent = `"${after}"`;
+        return;
+      }
+      // Rub out the old prompt, type the new one.
+      let n = -before.length;
+      typing = window.setInterval(() => {
+        n += 1;
+        promptEl.textContent = `"${n < 0 ? before.slice(0, -n) : after.slice(0, n)}"`;
+        if (n >= after.length) clearInterval(typing);
+      }, 55);
+    };
+
+    /* ---- the pointer stirs noise into whatever it passes through ---- */
+    const onPointer = (e: PointerEvent) => {
+      if (still.matches || !visible || document.querySelector(".num.held")) return;
+      if (e.target instanceof Element && e.target.closest("button")) return;
+      const b = box.getBoundingClientRect();
+      if (e.clientY < b.top || e.clientY > b.bottom) return;
+      const px = (e.clientX - b.left - midX) / size1;
+      const py = (e.clientY - b.top - midY) / size1;
+      const reach = 85 / size1;
+      const speed = e.type === "pointerdown" ? 40 : Math.hypot(e.movementX, e.movementY);
+      const force = min(0.1, 0.03 + speed * 0.002);
+      for (let d = 0; d < nums.count.v; d++) {
+        const dx = x[d] + (rest[d] ? on(gx, d) : 0) - px;
+        const dy = y[d] + (rest[d] ? on(gy, d) : 0) - py;
+        const far = (dx * dx + dy * dy) / (reach * reach);
+        if (far < 1 && force * (1 - far) > max(s[d], noiseLeft)) push(d, force * (1 - far));
+      }
+    };
+    addEventListener("pointermove", onPointer, { passive: true });
+    addEventListener("pointerdown", onPointer, { passive: true });
+
+    /* ---- time ---- */
+    const CLEAN = nums.floor.v;
+    const DISSOLVE = 4500;
+    const NEXT = 21000; // from one creature starting to form until it dissolves
+    let touched = -1e9;
+    let cycle = 0; // when the current dissolve began; 0 = not dissolving
+    let nextCycle = 0;
+    let restartAt = 0;
+    let before = 0;
+    const endCycle = () => {
+      cycle = 0;
+      nums.floor.el.classList.remove("tuning");
+    };
+    const step = (now: number) => {
+      const dt = min(0.05, max(0, (now - before) / 1000));
+      before = now;
+      T += dt;
+      if (restartAt && now > restartAt) {
+        restartAt = 0;
+        for (let d = 0; d < MAX; d++) push(d, nums.start.v);
+      }
+      // Every so often, turn the noise up, change the prompt, and let the next creature form.
+      if (!cycle && now > nextCycle && now - touched > 20000) {
+        cycle = now;
+        nums.floor.el.classList.add("tuning");
+      }
+      if (cycle) {
+        const p = min(1, (now - cycle) / DISSOLVE);
+        set(nums.floor, CLEAN * (0.4 / CLEAN) ** (p * p * (3 - 2 * p)));
+        if (now - cycle > DISSOLVE + 500) {
+          ask((subject + 1) % creatures.length);
+          set(nums.floor, CLEAN);
+          endCycle();
+          nextCycle = now + NEXT;
+        }
+      }
+      paint();
+      advance(now, dt);
+      draw(now);
+    };
+
+    let visible = true;
+    let frame = 0;
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      step(now);
+    };
+    const redraw = () => {
+      if (still.matches) {
+        for (let d = 0; d < MAX; d++) {
+          s[d] = nums.floor.v;
+          x[d] = seedX[d] * s[d];
+          y[d] = seedY[d] * s[d];
+        }
+      }
+      draw(performance.now());
+    };
+    const run = () => {
+      cancelAnimationFrame(frame);
+      if (still.matches) {
+        endCycle();
+        set(nums.floor, CLEAN);
+        T = 2.2;
+        paint();
+        finished();
+        redraw();
+      } else if (visible) frame = requestAnimationFrame(tick);
+    };
+    promptEl?.addEventListener("click", () => {
+      const now = performance.now();
+      if (cycle) {
+        endCycle();
+        set(nums.floor, CLEAN);
+      }
+      ask((subject + 1) % creatures.length);
+      if (still.matches) return run();
+      for (let d = 0; d < MAX; d++) push(d, 0.4);
+      nextCycle = now + NEXT;
+    });
+
+    /* ---- dragging ---- */
+    const change = (n: Num, v: number) => {
+      const now = performance.now();
+      touched = now;
+      if (cycle) {
+        set(nums.floor, CLEAN);
+        endCycle();
+      }
+      set(n, v);
+      if (still.matches) redraw();
+      else if (n === nums.step || n === nums.start) restartAt = now + 220; // these only show in a fresh run
+    };
+    for (const n of Object.values(nums)) {
+      // Noise spans two orders of magnitude, so its drag is logarithmic.
+      const log = n === nums.floor;
+      const at = (v: number) => (log ? Math.log(v / n.min) / Math.log(n.max / n.min) : (v - n.min) / (n.max - n.min));
+      const from = (p: number) => {
+        const q = min(1, max(0, p));
+        return log ? n.min * (n.max / n.min) ** q : n.min + (n.max - n.min) * q;
+      };
+      let grab: { x: number; p: number } | null = null;
+      n.el.addEventListener("pointerdown", (e) => {
+        grab = { x: e.clientX, p: at(n.v) };
+        n.el.setPointerCapture(e.pointerId);
+        n.el.classList.add("held");
+      });
+      n.el.addEventListener("pointermove", (e) => {
+        if (grab) change(n, from(grab.p + (e.clientX - grab.x) / 240));
+      });
+      const drop = () => { grab = null; n.el.classList.remove("held"); };
+      n.el.addEventListener("pointerup", drop);
+      n.el.addEventListener("pointercancel", drop);
+      n.el.addEventListener("keydown", (e) => {
+        const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 4, PageDown: -4 }[e.key];
+        let to = e.key === "Home" ? n.min : e.key === "End" ? n.max : null;
+        if (dir) {
+          to = from(at(n.v) + dir * 0.04);
+          if (Math.abs(to - n.v) < n.step) to = n.v + Math.sign(dir) * n.step;
+        }
+        if (to === null) return;
+        e.preventDefault();
+        change(n, to);
+      });
+    }
+
+    size();
+    if (W < 700) set(nums.count, 4500);
+    paint();
+    if (!still.matches) {
+      const now = performance.now();
+      restart(now, 1600);
+      nextCycle = now + 18000; // soon enough to show which number does it
+    }
+    run();
+    new ResizeObserver(() => { size(); redraw(); }).observe(box);
+    new MutationObserver(redraw).observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    new IntersectionObserver((es) => {
+      const seen = es[es.length - 1].isIntersecting;
+      if (seen === visible) return;
+      visible = seen;
+      if (!still.matches) run();
+    }).observe(box);
+    still.addEventListener("change", () => {
+      if (!still.matches) restart(performance.now(), 1600);
+      run();
+    });
+  }
+</script>
+
+<style>
+  .strands {
+    position: absolute;
+    inset: 4.5rem 0 auto;
+    height: 17rem;
+    -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  pre {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: clamp(0.66rem, 2.9vw, 0.83rem);
+    line-height: 1.75;
+    color: var(--body);
+  }
+  code {
+    font: inherit;
+  }
+  .fn,
+  .prompt {
+    font: inherit;
+    line-height: 1.15;
+    color: var(--mark);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    border-radius: 0;
+    padding: 0.15em 0 0.05em;
+    cursor: pointer;
+    transition: background-color 0.3s, color 0.3s;
+  }
+  .fn:hover,
+  .prompt:hover,
+  .fn[aria-expanded="true"] {
+    background: var(--mark);
+    color: var(--bg);
+  }
+  .inside {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    opacity: 0;
+    transition: grid-template-rows 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s, visibility 0.45s;
+  }
+  .inside.open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    opacity: 1;
+  }
+  .inside pre {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .note {
+    color: var(--muted);
+  }
+  .num {
+    font-weight: 500;
+    color: var(--mark);
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    border-bottom: 1px dashed currentColor;
+    padding: 0.15em 0.1em 0.05em;
+    transition: background-color 0.3s, color 0.3s;
+  }
+  .num:hover,
+  .num.tuning,
+  .num.held {
+    background: var(--mark);
+    color: var(--bg);
+  }
+  @media (min-width: 56rem) {
+    .strands {
+      inset-block-start: 3.5rem;
+      height: 37rem;
+      /* Clear of the name and the code on the left; soft at the top and bottom. */
+      -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 52%), linear-gradient(transparent, #000 10%, #000 90%, transparent);
+      -webkit-mask-composite: source-in;
+      mask-image: linear-gradient(90deg, transparent 30%, #000 52%), linear-gradient(transparent, #000 10%, #000 90%, transparent);
+      mask-composite: intersect;
+    }
+  }
+</style>

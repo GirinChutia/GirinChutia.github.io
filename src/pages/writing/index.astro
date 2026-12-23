@@ -10,36 +10,32 @@ const posts = await getPosts();
   <div class="wrap">
     <PageHead title="Writing" dek="Notes on agentic systems, evaluations and production computer vision." />
 
-    <section class="list">
-      {posts.length === 0 ? (
-        <p class="aside empty">Nothing here yet — first posts coming soon.</p>
-      ) : (
-        <ul>
-          {posts.map((p) => (
-            <li>
-              <p class="meta">
-                <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
-                {p.data.draft && " · draft"}
-              </p>
-              <h2><a href={`/writing/${p.id}/`}>{p.data.title}</a></h2>
-              <p class="desc">{p.data.description}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p class="meta feed"><a href="/rss.xml">RSS feed</a></p>
+    <section class="split">
+      <div class="split-side"><h2>Posts</h2></div>
+      <div class="split-main">
+        {posts.length === 0 ? (
+          <p class="lede">Nothing here yet — first posts coming soon.</p>
+        ) : (
+          <ul class="entries">
+            {posts.map((p) => (
+              <li class="entry">
+                <div>
+                  <h3><a href={`/writing/${p.id}/`}>{p.data.title}</a></h3>
+                  <p class="summary">{p.data.description}</p>
+                </div>
+                <ul class="results">
+                  <li><time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>{p.data.draft && " · draft"}</li>
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p class="meta feed"><a href="/rss.xml">RSS feed</a></p>
+      </div>
     </section>
   </div>
 </Base>
 
 <style>
-  .list { padding: var(--s-2) 0 var(--s-4); max-width: 40rem; }
-  .empty { margin: 0 0 var(--s-2); }
-  ul { list-style: none; margin: 0; padding: 0; }
-  li { padding: var(--s-1h) 0; border-top: 1px solid var(--rule); }
-  li:first-child { border-top: 0; padding-top: 0; }
-  li .meta { margin: 0 0 0.2rem; }
-  h2 { font-family: var(--display); font-weight: 400; font-size: var(--fs-section); line-height: 1.2; margin: 0 0 0.4rem; }
-  .desc { margin: 0; }
-  .feed { margin-top: var(--s-2); padding-top: var(--s-1); border-top: 1px solid var(--rule); }
+  .feed { margin: var(--s-2) 0 0; }
 </style>

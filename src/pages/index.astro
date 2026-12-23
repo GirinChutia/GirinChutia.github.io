@@ -1,8 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
-import HeroArt from "../components/HeroArt.astro";
-import Doodle from "../components/Doodle.astro";
-import { site, featuredProjects } from "../data/site";
+import LivingDiffusion from "../components/LivingDiffusion.astro";
+import { site, work, papers, featuredProjects } from "../data/site";
 import { getPosts } from "../lib/posts";
 
 const posts = await getPosts();
@@ -11,30 +10,15 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
 ---
 
 <Base>
-  <div class="wrap home">
+  <div class="wrap">
     <section class="hero">
-      <div class="hero-text">
-        <figure class="quote">
-          <blockquote>
-            <p>
-              <span class="caps">The purpose of computing</span>
-              <span class="ital">is insight,</span>
-              <span class="caps">not numbers<span class="dot">.</span></span>
-            </p>
-          </blockquote>
-          <figcaption>Richard Hamming, <cite>Numerical Methods for Scientists and Engineers</cite>, 1962</figcaption>
-        </figure>
-        <h1 class="intro">{site.name}<span>{site.role} at Ford, Chennai</span></h1>
-      </div>
-      <HeroArt class="hero-fig" />
+      <h1 class="intro">{site.name}<span>{site.role} at Ford, Chennai</span></h1>
+      <LivingDiffusion />
     </section>
 
-    <div class="blocks">
-      <section class="block b1">
-        <div class="label-row">
-          <Doodle name="work" class="is-coral" />
-          <span class="hand-label is-coral">Work</span>
-        </div>
+    <div class="letter">
+      <section class="part">
+        <h2>Work</h2>
         <p>
           I'm a Senior ML Engineer at Ford Motor Company in Chennai, building production agentic systems. That
           includes Ford Present (2K+ monthly users, 5K+ decks a month), Insights Studio for the Product Concepting
@@ -43,13 +27,13 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
           real-time aircraft-engine inspection that runs at over 30 FPS on the edge.
           <em class="aside">The <a href="/work/">work page</a> has the details.</em>
         </p>
+        <ul class="margin">
+          {work.map((w) => <li>{w.org}<span class="meta">{w.dates}</span></li>)}
+        </ul>
       </section>
 
-      <section class="block b2">
-        <div class="label-row">
-          <Doodle name="research" class="is-blue" />
-          <span class="hand-label is-blue">Research</span>
-        </div>
+      <section class="part">
+        <h2>Research</h2>
         <p>
           I like work that ends up on paper too. My team’s writer verification work is published in Springer
           LNEE (2nd nationally at NCVPRIPG). I hold a published patent on instance segmentation of densely packed
@@ -58,26 +42,33 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
           hackathon.
           <em class="aside">More on the <a href="/research/">research page</a>.</em>
         </p>
+        <ul class="margin">
+          {papers.map((p) => <li><a href={p.href}>{p.title}</a><span class="meta">{p.venue}</span></li>)}
+        </ul>
       </section>
 
-      <section class="block b3">
-        <div class="label-row">
-          <Doodle name="projects" class="is-sage" />
-          <span class="hand-label is-sage">Projects</span>
-        </div>
+      <section class="part">
+        <h2>Projects</h2>
         <p>
           On my own time I tinker in the open. <a href={proj("SAM-ONNX")}>SAM-ONNX</a> runs Segment Anything
           through ONNX Runtime with minimal dependencies, <a href={proj("Stable Diffusion LoRA")}>Stable Diffusion fine-tuning</a> covers Dreambooth and LoRA from
           dataset prep to generation, and <a href={proj("LIVECell Segmentation")}>LIVECell Segmentation</a> outlines cells in microscopy images.
           <em class="aside">The rest lives on the <a href="/projects/">projects page</a>.</em>
         </p>
+        <ul class="shots">
+          {featuredProjects.map((p) => (
+            <li>
+              <a href={p.href}>
+                <img src={p.image} alt={p.alt} width="615" height="308" loading="lazy" decoding="async" />
+                <span>{p.title}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section class="block b4">
-        <div class="label-row">
-          <Doodle name="writing" class="is-ochre" />
-          <span class="hand-label is-ochre">Writing</span>
-        </div>
+      <section class="part">
+        <h2>Writing</h2>
         <p>
           {latest ? (
             <>
@@ -95,160 +86,133 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
           </em>
         </p>
       </section>
-    </div>
 
-    <section class="closing measure">
-      <div class="label-row center">
-        <Doodle name="hello" class="is-lilac" />
-        <span class="hand-label is-lilac">Hello</span>
-      </div>
-      <p>
-        So yeah, that's me. If something here sounds like what you're working on, write to me at <a href={`mailto:${site.email}`}><strong>{site.email}</strong></a>. You can also grab my <a href={site.cv}>CV</a>, find me on <a href={site.linkedin}>LinkedIn</a>, or browse my code on <a href={site.github}>GitHub</a>.
-        <em class="aside">Don't be shy about reaching out.</em>
-      </p>
-    </section>
+      <section class="part hello">
+        <h2>Hello</h2>
+        <p>
+          So yeah, that's me. If something here sounds like what you're working on, write to me at <a href={`mailto:${site.email}`}><strong>{site.email}</strong></a>. You can also grab my <a href={site.cv}>CV</a>, find me on <a href={site.linkedin}>LinkedIn</a>, or browse my code on <a href={site.github}>GitHub</a>.
+          <em class="aside">Don't be shy about reaching out.</em>
+        </p>
+      </section>
+    </div>
   </div>
 </Base>
 
 <style>
   .hero {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--s-3);
-    align-items: center;
-    padding: var(--s-3) 0 var(--s-4);
-    border-bottom: 1px solid var(--rule);
+    align-content: end;
+    gap: var(--s-2);
+    padding: 19rem 0 var(--s-4); /* the creature sits in this space on small screens */
   }
-  .quote {
+  .hero .intro {
+    font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+    line-height: 1.08;
+    max-width: 10em;
     margin: 0;
-  }
-  .quote blockquote {
-    margin: 0;
-  }
-  .quote blockquote p {
-    font-family: var(--display);
-    font-weight: 400;
-    font-size: var(--fs-display);
-    line-height: 1.06;
-    letter-spacing: -0.005em;
-    color: var(--ink);
-    margin: 0;
-    text-wrap: balance;
-  }
-  .quote blockquote p > span {
-    display: block;
-  }
-  .caps {
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-  }
-  .ital {
-    font-style: italic;
-  }
-  .dot {
-    color: var(--mark);
-  }
-  .quote figcaption {
-    margin-top: var(--s-1h);
-    font-size: var(--fs-small);
-    color: var(--muted);
-    text-wrap: pretty;
-  }
-  .quote figcaption::before {
-    content: "— ";
-  }
-  .quote cite {
-    font-style: italic;
-  }
-  .intro {
-    font-family: var(--serif);
-    font-size: var(--fs-body);
-    font-weight: 500;
-    line-height: 1.45;
-    color: var(--ink);
-    margin: var(--s-3) 0 0;
   }
   .intro span {
     display: block;
-    font-weight: 400;
-    font-style: italic;
-    color: var(--muted);
-  }
-  .hero :global(.hero-fig) {
-    max-width: 26rem;
-    justify-self: center;
+    color: var(--body);
   }
 
-  .blocks {
+  /* The letter: one reading column, with notes and pictures in the margin. */
+  .letter {
     display: grid;
-    grid-template-columns: 1fr;
     gap: var(--s-4);
-    padding: var(--s-5) 0 var(--s-3);
+    padding-bottom: var(--s-3);
   }
-  .block p,
-  .closing p {
-    font-family: var(--serif);
-    font-size: 1.05rem;
-    line-height: 1.65;
-    text-wrap: pretty;
-    color: var(--body);
+  .part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .part h2 {
+    margin: 0 0 0.6rem;
+  }
+  .part > p {
+    font-size: 1.15rem;
+    line-height: 1.6;
+    max-width: 37rem;
     margin: 0;
   }
-  .block p :global(.aside),
-  .closing p :global(.aside) {
+  .part .aside {
     display: block;
     margin-top: 0.5rem;
+    font-style: italic;
   }
-  .label-row {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.4rem;
+  .hello > p {
+    font-size: var(--fs-lede);
+    line-height: 1.45;
+    color: var(--ink);
   }
-  .label-row.center {
-    justify-content: center;
+  .hello strong {
+    font-weight: inherit;
   }
-  .label-row :global(.doodle) {
-    flex: none;
+  .margin,
+  .shots {
+    list-style: none;
+    margin: var(--s-1h) 0 0;
+    padding: 0;
   }
-  .label-row .hand-label {
-    display: inline-block;
-    transform: rotate(-2deg);
-    font-size: 1.55rem;
+  .margin {
+    display: grid;
+    gap: 0.8rem;
+    align-content: start;
+    font-size: 0.94rem;
+    line-height: 1.4;
   }
-  .is-coral { color: var(--c-coral); }
-  .is-blue { color: var(--c-blue); }
-  .is-sage { color: var(--c-sage); }
-  .is-ochre { color: var(--c-ochre); }
-  .is-lilac { color: var(--c-lilac); }
-
-  .closing {
-    margin: var(--s-2) auto var(--s-5);
-    text-align: center;
+  .margin .meta {
+    display: block;
   }
-
+  .shots {
+    display: grid;
+    gap: var(--s-1h);
+  }
+  .shots a {
+    display: block;
+    text-decoration: none;
+  }
+  .shots img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+    border-radius: 2px;
+  }
+  .shots span {
+    display: block;
+    margin-top: 0.5rem;
+    font-style: italic;
+  }
+  @media (min-width: 40rem) {
+    /* Uneven on purpose, like prints laid on a desk. */
+    .shots {
+      grid-template-columns: 5fr 4fr 3fr;
+      align-items: end;
+      margin-top: var(--s-2);
+    }
+  }
   @media (min-width: 56rem) {
     .hero {
-      grid-template-columns: 1.15fr 1fr;
-      gap: var(--s-4);
-      padding: var(--s-5) 0;
+      min-height: 34rem;
+      align-content: start; /* the name stays put when the code opens */
+      padding: 5.2rem 0 var(--s-5);
     }
-    .hero :global(.hero-fig) {
-      max-width: none;
+    .letter {
+      gap: var(--s-5);
     }
-    .blocks {
-      grid-template-columns: repeat(12, 1fr);
-      column-gap: var(--s-2);
-      row-gap: var(--s-4);
+    .part {
+      grid-template-columns: minmax(0, 37rem) minmax(0, 18rem);
+      justify-content: space-between;
+      column-gap: var(--s-3);
     }
-    .block {
-      grid-column: span 7;
+    .part h2,
+    .shots {
+      grid-column: 1 / -1;
     }
-    .b1 { grid-column: 1 / span 7; }
-    .b2 { grid-column: 6 / span 7; }
-    .b3 { grid-column: 2 / span 7; }
-    .b4 { grid-column: 5 / span 7; }
-    .block p { font-size: 1.08rem; }
+    .margin {
+      margin-top: 0.35rem;
+    }
   }
-
 </style>

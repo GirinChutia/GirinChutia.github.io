@@ -9,76 +9,52 @@ import { papers, awards, education } from "../data/site";
   <div class="wrap">
     <PageHead title="Research" dek="Papers, a patent, a few leaderboards, and where I studied." />
 
-    <section class="sec">
-      <h2 class="hand-label is-blue">Publications &amp; Patent</h2>
-      <ul class="rows">
+    <section class="split">
+      <div class="split-side"><h2>Publications &amp; Patent</h2></div>
+      <ul class="entries split-main">
         {papers.map((p) => (
-          <li>
-            <p class="meta side"><span class="venue">{p.venue}</span><br />{p.year}</p>
-            <div class="body">
+          <li class="entry">
+            <div>
               <h3><a href={p.href}>{p.title}<Arrow /></a></h3>
-              <div class="chips">
-                {p.highlights.map((h) => (
-                  <span class:list={["chip", { accent: h.accent }]}>{h.text}</span>
-                ))}
-              </div>
+              <p class="meta">{p.venue} · {p.year}</p>
               <p class="summary">{p.summary}</p>
             </div>
+            <ul class="results">
+              {p.highlights.map((h) => <li class:list={{ key: h.accent }}>{h.text}</li>)}
+            </ul>
           </li>
         ))}
       </ul>
     </section>
 
-    <section class="sec">
-      <h2 class="hand-label is-ochre">Recognition</h2>
-      <ul class="rows">
+    <section class="split">
+      <div class="split-side"><h2>Recognition</h2></div>
+      <ul class="entries split-main">
         {awards.map((a) => (
-          <li>
-            <p class="meta side"><span class="chip accent">{a.result}</span></p>
-            <div class="body">
+          <li class="entry">
+            <div>
               <h3>{a.title}</h3>
-              <p class="summary meta-line">{a.meta}</p>
+              <p class="meta">{a.meta}</p>
             </div>
+            <ul class="results"><li class="key">{a.result}</li></ul>
           </li>
         ))}
       </ul>
     </section>
 
-    <section class="sec last">
-      <h2 class="hand-label is-lilac">Education</h2>
-      <ul class="rows">
+    <section class="split">
+      <div class="split-side"><h2>Education</h2></div>
+      <ul class="entries split-main">
         {education.map((e) => (
-          <li>
-            <p class="meta side">{e.dates}</p>
-            <div class="body">
+          <li class="entry">
+            <div>
               <h3>{e.school}</h3>
-              <p class="summary meta-line">{e.detail}</p>
+              <p class="meta">{e.detail}</p>
             </div>
+            <ul class="results"><li>{e.dates}</li></ul>
           </li>
         ))}
       </ul>
     </section>
   </div>
 </Base>
-
-<style>
-  .sec { padding: var(--s-3) 0 var(--s-2); border-top: 1px solid var(--rule); }
-  .sec.last { padding-bottom: var(--s-4); }
-  .rows { list-style: none; margin: var(--s-1) 0 0; padding: 0; }
-  .rows li {
-    display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--s-1h);
-    padding: var(--s-1h) 0; border-top: 1px solid var(--rule);
-  }
-  .rows li:first-child { border-top: 0; }
-  .side { margin: 0; padding-top: 0.3rem; }
-  .venue { color: var(--body); font-weight: 500; }
-  .body { max-width: 40rem; }
-  h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-item); line-height: 1.3; margin: 0 0 0.5rem; color: var(--ink); }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
-  .chips:empty { display: none; }
-  .summary { margin: 0; }
-  .meta-line { color: var(--muted); font-size: var(--fs-small); }
-  @media (max-width: 640px) {
-    .rows li { grid-template-columns: 1fr; gap: 0.2rem; }
-  }
-</style>

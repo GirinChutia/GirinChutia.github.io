@@ -3,6 +3,8 @@ import Arrow from "../components/Arrow.astro";
 import Base from "../layouts/Base.astro";
 import PageHead from "../components/PageHead.astro";
 import { featuredProjects, archiveProjects } from "../data/site";
+
+const [lead, ...rest] = featuredProjects;
 ---
 
 <Base title="Projects" description="Open-source projects by Girin Chutia: SAM-ONNX, Stable Diffusion LoRA, LIVECell segmentation and more.">
@@ -10,15 +12,34 @@ import { featuredProjects, archiveProjects } from "../data/site";
     <PageHead title="Projects" dek="Small open-source things I built to understand how they work." />
 
     <section class="sec">
-      <h2 class="hand-label is-coral">Selected</h2>
-      <ul class="feat">
-        {featuredProjects.map((p) => (
-          <li>
-            <a class="thumb" href={p.href} tabindex="-1" aria-hidden="true">
+      <h2>Selected</h2>
+
+      {lead && (
+        <article class="proj lead">
+          <div class="thumb lead-thumb">
+            <img src={lead.image} alt={lead.alt} loading="eager" decoding="async" />
+          </div>
+          <div class="body">
+            <h3>
+              <a class="proj-link" href={lead.href}>{lead.title}<Arrow /></a>
+              <span class="meta">{lead.tag}</span>
+            </h3>
+            <p>{lead.summary}</p>
+          </div>
+        </article>
+      )}
+
+      <ul class="feat-rest">
+        {rest.map((p) => (
+          <li class="proj">
+            <div class="thumb">
               <img src={p.image} alt={p.alt} loading="lazy" decoding="async" />
-            </a>
+            </div>
             <div class="body">
-              <h3><a href={p.href}>{p.title}<Arrow /></a> <span class="meta">{p.tag}</span></h3>
+              <h3>
+                <a class="proj-link" href={p.href}>{p.title}<Arrow /></a>
+                <span class="meta">{p.tag}</span>
+              </h3>
               <p>{p.summary}</p>
             </div>
           </li>
@@ -26,44 +47,93 @@ import { featuredProjects, archiveProjects } from "../data/site";
       </ul>
     </section>
 
-    <section class="sec last">
-      <h2 class="hand-label is-sage">Earlier</h2>
-      <ul class="arch">
-        {archiveProjects.map((p) => (
-          <li>
-            <a href={p.href}>{p.title}<Arrow /></a>
-            <span class="meta">{p.summary}</span>
-          </li>
-        ))}
-      </ul>
+    <section class="split">
+      <div class="split-side">
+        <h2>Earlier</h2>
+      </div>
+      <div class="split-main">
+        <ul class="arch">
+          {archiveProjects.map((p) => (
+            <li>
+              <h3><a href={p.href}>{p.title}<Arrow /></a></h3>
+              <p class="meta">{p.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   </div>
 </Base>
 
 <style>
-  .sec { padding: var(--s-2) 0; border-top: 1px solid var(--rule); }
-  .sec.last { padding-bottom: var(--s-4); }
-  .feat { list-style: none; margin: var(--s-1) 0 0; padding: 0; }
-  .feat li {
-    display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: var(--s-2);
-    align-items: center; padding: var(--s-2) 0; border-top: 1px solid var(--rule);
+  .sec { padding: var(--s-2) 0 var(--s-5); border-top: 1px solid var(--line); }
+  .sec > h2 { margin-bottom: var(--s-2); }
+
+  .proj { position: relative; }
+  .proj-link { text-decoration: none; }
+  .proj-link:hover { text-decoration: underline; }
+  .proj-link::after { content: ""; position: absolute; inset: 0; }
+  .proj-link:focus-visible { outline: none; }
+  .proj-link:focus-visible::after { outline: 2px solid var(--link-hover); outline-offset: 4px; border-radius: 6px; }
+
+  .thumb {
+    width: 100%;
+    max-width: 448px;
+    aspect-ratio: 2 / 1;
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--surface);
   }
-  .feat li:first-child { border-top: 0; }
-  .thumb { display: block; aspect-ratio: 16 / 10; border-radius: 6px; overflow: hidden; background: var(--surface); }
-  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1); transition: filter 0.3s ease; }
-  .feat li:hover .thumb img, .feat li:focus-within .thumb img { filter: grayscale(0); }
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+  .proj:hover .thumb img { transform: scale(1.015); }
+
+  .lead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-1h);
+    align-items: start;
+  }
+  .lead-thumb { max-width: 32rem; }
+  .proj.lead h3 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -0.02em; }
+
+  .feat-rest {
+    list-style: none;
+    margin: var(--s-3) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+  .feat-rest .thumb { margin-bottom: var(--s-1); }
+
   .body { max-width: 30rem; }
-  h3 { font-family: var(--display); font-weight: 400; font-size: 1.45rem; line-height: 1.2; margin: 0 0 0.5rem; }
-  h3 .meta { font-family: var(--serif); margin-left: 0.4rem; }
+  .proj h3 { font-size: 1.45rem; margin: 0 0 0.4rem; }
+  .proj h3 .meta { margin-left: 0.5rem; white-space: nowrap; letter-spacing: 0; }
   .body p { margin: 0; }
-  .arch { list-style: none; margin: var(--s-1) 0 0; padding: 0; }
-  .arch li {
-    display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--s-1h);
-    padding: 0.9rem 0; border-top: 1px solid var(--rule);
+
+
+  .arch { list-style: none; margin: 0; padding: 0; }
+  .arch li { display: grid; gap: 0.25rem; padding: 1rem 0; border-top: 1px solid var(--rule); }
+  .arch li:first-child { border-top: 0; padding-top: 0; }
+  .arch h3, .arch p { margin: 0; }
+  @media (min-width: 44rem) {
+    .arch li { grid-template-columns: 18rem minmax(0, 1fr); column-gap: var(--s-2); align-items: baseline; }
   }
-  .arch li:first-child { border-top: 0; }
-  @media (max-width: 700px) {
-    .feat li { grid-template-columns: 1fr; gap: var(--s-1); }
-    .arch li { grid-template-columns: 1fr; gap: 0.1rem; }
+
+  @media (min-width: 44rem) {
+    .feat-rest { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-3); }
+  }
+  @media (min-width: 56rem) {
+    /* Same columns for both rows, so the second image lines up with the lead text. */
+    .lead, .feat-rest { grid-template-columns: minmax(0, 32rem) minmax(0, 1fr); column-gap: var(--s-3); }
+  }
+  @media (max-width: 55.99rem) {
+    .sec { padding: var(--s-3) 0; }
   }
 </style>
