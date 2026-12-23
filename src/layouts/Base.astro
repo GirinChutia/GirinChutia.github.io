@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import { site } from "../data/site";
+import { getPosts } from "../lib/posts";
 
 interface Props {
   title?: string;
@@ -12,11 +13,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
 const isHome = path === "/"; // the homepage opens with the full name, so its header leaves it out
 const year = new Date().getFullYear();
+const hasPosts = (await getPosts()).length > 0; // Writing joins the menu with the first published post
 const nav = [
   { href: "/work/", label: "Work" },
   { href: "/research/", label: "Research" },
   { href: "/projects/", label: "Projects" },
-  { href: "/writing/", label: "Writing" },
+  ...(hasPosts ? [{ href: "/writing/", label: "Writing" }] : []),
 ];
 const isCurrent = (href: string) => path === href || path.startsWith(href) || path === href.slice(0, -1);
 ---
@@ -52,8 +54,16 @@ const isCurrent = (href: string) => path === href || path.startsWith(href) || pa
       (function () {
         var t;
         try { t = localStorage.getItem("theme"); } catch (e) {}
-        if (t !== "light" && t !== "dark") t = "light";
-        document.documentElement.dataset.theme = t;
+        var chosen = t === "light" || t === "dark";
+        var device = matchMedia("(prefers-color-scheme: dark)");
+        var follow = function () { document.documentElement.dataset.theme = device.matches ? "dark" : "light"; };
+        if (chosen) document.documentElement.dataset.theme = t;
+        else follow();
+        // Keep following the device until the visitor picks a theme.
+        device.addEventListener("change", function () {
+          try { if (localStorage.getItem("theme")) return; } catch (e) {}
+          follow();
+        });
       })();
     </script>
   </head>
