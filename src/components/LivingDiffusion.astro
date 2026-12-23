@@ -30,7 +30,7 @@ const attrs = (id: keyof typeof nums) => {
 };
 // What denoise() does, without the shortcuts the script below takes for speed.
 const INSIDE = `
-function denoise(x, noise) {
+function denoise(x, noise, prompt) {
   let sum = 0, total = 0
   for (const p of picture[prompt]) {
     const d = distance(x, p) / noise
@@ -50,7 +50,7 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
 <span>{"let step = "}<b {...attrs("step")}>{text("step")}</b></span>
 <span>{"let noise = "}<b {...attrs("start")}>{text("start")}</b>{", x = gaussian() * noise"}</span>
 <span>{"while (noise > "}<b {...attrs("floor")}>{text("floor")}</b>{") {"}</span>
-<span>{"  x += ("}<button type="button" class="fn" aria-expanded="false" aria-controls="denoise-code">denoise</button>{"(x, noise) - x) * step"}</span>
+<span>{"  x += ("}<button type="button" class="fn" aria-expanded="false" aria-controls="denoise-code">denoise</button>{"(x, noise, prompt) - x) * step"}</span>
 <span>{"  noise -= noise * step"}</span>
 <span>{"}"}</span></code></pre>
   <div class="inside" id="denoise-code">
@@ -301,7 +301,28 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
       ty[d] = y[d];
       rest[d] = 0;
     };
+    // A new run: every dot glides to a fresh gaussian() * noise, as the code says, then sets off.
+    const RENEW = 1800;
+    const fresh = new Float64Array(MAX); // when that glide began; 0 when it is not gliding
+    const fromX = new Float32Array(MAX);
+    const fromY = new Float32Array(MAX);
+    const fromS = new Float32Array(MAX);
+    const toX = new Float32Array(MAX);
+    const toY = new Float32Array(MAX);
+    const renew = (now: number) => {
+      for (let d = 0; d < MAX; d++) {
+        release(d);
+        fromX[d] = x[d];
+        fromY[d] = y[d];
+        fromS[d] = s[d];
+        toX[d] = gaussian() * nums.start.v;
+        toY[d] = gaussian() * nums.start.v;
+        fresh[d] = now + random() * 300;
+        goal[d] = until[d] = 0;
+      }
+    };
     const push = (d: number, to: number) => {
+      if (fresh[d]) return;
       release(d);
       if (!goal[d]) {
         seedX[d] = gaussian();
@@ -316,7 +337,7 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
         x[d] = tx[d] = gaussian() * s[d];
         y[d] = ty[d] = gaussian() * s[d];
         hue[d] = 0.5;
-        rest[d] = goal[d] = 0;
+        rest[d] = goal[d] = fresh[d] = 0;
         until[d] = now + random() * spread;
       }
     };
@@ -351,6 +372,15 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
           continue;
         }
         if (now < until[d]) continue;
+        if (fresh[d]) {
+          const p = min(1, max(0, (now - fresh[d]) / RENEW));
+          const e = p * p * (3 - 2 * p);
+          x[d] = tx[d] = fromX[d] + (toX[d] - fromX[d]) * e;
+          y[d] = ty[d] = fromY[d] + (toY[d] - fromY[d]) * e;
+          s[d] = fromS[d] + (nums.start.v - fromS[d]) * e;
+          if (p === 1) fresh[d] = 0;
+          continue;
+        }
         if (goal[d]) {
           const more = (goal[d] - s[d]) * swell;
           x[d] += more * seedX[d];
@@ -520,10 +550,15 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
     const step = (now: number) => {
       const dt = min(0.05, max(0, (now - before) / 1000));
       before = now;
-      T += dt;
+      // The creature holds its pose while the dots find it (a moving target would leave
+      // some parts thin), then eases into motion once most of them have settled.
+      let settled = 0;
+      for (let d = 0; d < nums.count.v; d++) settled += rest[d];
+      alive += ((settled > nums.count.v * 0.7 ? 1 : 0) - alive) * (1 - exp(-dt * 1.6));
+      T += dt * alive;
       if (restartAt && now > restartAt) {
         restartAt = 0;
-        for (let d = 0; d < MAX; d++) push(d, nums.start.v);
+        renew(now);
       }
       // Every so often, turn the noise up, change the prompt, and let the next creature form.
       if (!cycle && now > nextCycle && now - touched > 20000) {
@@ -535,6 +570,7 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
         set(nums.floor, CLEAN * (0.4 / CLEAN) ** (p * p * (3 - 2 * p)));
         if (now - cycle > DISSOLVE + 500) {
           ask((subject + 1) % creatures.length);
+          renew(now);
           set(nums.floor, CLEAN);
           endCycle();
           nextCycle = now + NEXT;
@@ -545,6 +581,7 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
       draw(now);
     };
 
+    let alive = 0; // 0 = holding still, 1 = moving at full speed
     let visible = true;
     let frame = 0;
     const tick = (now: number) => {
@@ -580,7 +617,7 @@ const text = (id: keyof typeof nums) => nums[id].v.toFixed(dp(nums[id].step));
       }
       ask((subject + 1) % creatures.length);
       if (still.matches) return run();
-      for (let d = 0; d < MAX; d++) push(d, 0.4);
+      renew(now);
       nextCycle = now + NEXT;
     });
 
