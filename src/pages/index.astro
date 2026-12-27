@@ -53,9 +53,11 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
       <section class="part">
         <h2>Projects</h2>
         <p>
-          On my own time I tinker in the open. <a class="whole" href={proj("SAM-ONNX")}>SAM-ONNX</a> runs Segment Anything
-          through ONNX Runtime with minimal dependencies, <a href={proj("Stable Diffusion LoRA")}>Stable Diffusion fine-tuning</a> covers Dreambooth and LoRA from
-          dataset prep to generation, and <a href={proj("LIVECell Segmentation")}>LIVECell Segmentation</a> outlines cells in microscopy images.
+          On my own time I tinker in the open. <a class="whole" href={proj("ODII")}>ODII</a> is a Python library,
+          CLI, and local UI for running, evaluating, and exporting object detectors,{" "}
+          <a href={proj("Stable Diffusion LoRA")}>Stable Diffusion fine-tuning</a> covers Dreambooth and LoRA from
+          dataset prep to generation, and <a class="whole" href={proj("SAM-ONNX")}>SAM-ONNX</a> runs Segment Anything
+          through ONNX Runtime with minimal dependencies.
           <em class="aside">The rest lives on the <a href="/projects/">projects page</a>.</em>
         </p>
         <ul class="shots">

@@ -199,6 +199,15 @@ export const papers: Paper[] = [
 
 export const featuredProjects = [
   {
+    title: "ODII",
+    tag: "Python · ONNX",
+    href: "https://github.com/GirinChutia/Object-Detection-Inference-Interface",
+    image: "/projects/odii.svg",
+    alt: "ODII: Object Detection Inference Interface banner",
+    summary:
+      "Python library, CLI, and local UI for running, tiling, tracking, evaluating, and exporting object detectors across PyTorch and ONNX.",
+  },
+  {
     title: "Stable Diffusion LoRA",
     tag: "PyTorch",
     href: "https://github.com/GirinChutia/StableDiffusion-FineTune-Dreambooth",
@@ -214,21 +223,13 @@ export const featuredProjects = [
     alt: "SAM-ONNX segmentation masks",
     summary: "Minimal-dependency Python package running Segment Anything via ONNX Runtime.",
   },
-  {
-    title: "LIVECell Segmentation",
-    tag: "CANet",
-    href: "https://github.com/GirinChutia/LiveCell-Segmentation",
-    image: "/projects/livecell.jpg",
-    alt: "LIVECell microscopy segmentation",
-    summary: "Microscopy cell outlining trained on the LIVECell dataset.",
-  },
 ];
 
 export const archiveProjects = [
   {
-    title: "YOLO Inference Interface",
-    href: "https://github.com/GirinChutia/Object-Detection-Inference-Interface",
-    summary: "Unified wrapper for YOLOX, YOLOv3, v4, v6, v7",
+    title: "LIVECell Segmentation",
+    href: "https://github.com/GirinChutia/LiveCell-Segmentation",
+    summary: "Microscopy cell outlining trained on the LIVECell dataset",
   },
   {
     title: "Faster R-CNN Custom COCO",
