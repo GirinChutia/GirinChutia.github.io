@@ -1,0 +1,420 @@
+---
+title: "Mean Average Precision (mAP) in object detection"
+description: "mAP is the metric most object detectors are compared by. This post explains what it measures, how it's calculated, and where it falls short."
+date: 2026-12-29
+draft: false
+wide: true
+---
+
+import Figure from "../../components/essay/Figure.astro";
+import WithNote from "../../components/essay/WithNote.astro";
+import Formula from "../../components/essay/Formula.astro";
+import EssayToc from "../../components/essay/EssayToc.astro";
+import DeepDive from "../../components/essay/DeepDive.astro";
+import IoUPlayground from "../../components/map/IoUPlayground.astro";
+import MatchingLab from "../../components/map/MatchingLab.astro";
+import PRCurveLab from "../../components/map/PRCurveLab.astro";
+import InterpolationLab from "../../components/map/InterpolationLab.astro";
+import CocoSweepLab from "../../components/map/CocoSweepLab.astro";
+import FailureModesLab from "../../components/map/FailureModesLab.astro";
+
+Object detection is the task of finding objects in an image. Given a photo of a street, a detector returns a list of boxes. Each box has a label, such as "car" or "cyclist", and a confidence score between 0 and 1 that says how sure the detector is.
+
+Evaluating a detector is harder than evaluating a classifier. A classifier gives one answer per image, and that answer is either right or wrong. A detector can find the right object but draw the box a little off. It can draw two boxes around the same car, miss a cyclist, or put a box on an empty patch of road. If two detectors make different mistakes on thousands of photos, how do you decide which one is better?
+
+The most common answer is *mean Average Precision*, or mAP. mAP is a single number between 0 and 1 (often printed as 0 to 100 in papers, such as `53.7 AP`), and higher is better. A detector with a high mAP finds most of the objects, ranks its correct boxes ahead of its wrong ones, and keeps high-confidence false alarms rare. Most papers and benchmarks on object detection report it.
+
+mAP is built from a few simpler ideas, and this post covers them in order. It starts with how to score a single box, then moves on to precision and recall, the precision-recall curve, and Average Precision. Once those are in place, mAP is only an average. The post ends with what mAP doesn't tell you, which matters if you plan to put a detector into a real product.
+
+*Many of the figures are interactive, so you can change the boxes and see how the numbers respond. The expandable notes hold formulas, code and library details, and you can skip them without losing the thread.*
+
+<EssayToc
+  items={[
+    { id: "iou", label: "Intersection over Union" },
+    { id: "matching", label: "Matching boxes to objects" },
+    { id: "precision-recall", label: "Precision and recall" },
+    { id: "pr-curve", label: "The precision-recall curve" },
+    { id: "average-precision", label: "Average Precision" },
+    { id: "coco-map", label: "Mean Average Precision" },
+    { id: "production-traps", label: "Limitations of mAP" },
+    { id: "field-reference", label: "mAP names in training logs" },
+    { id: "conclusion", label: "Conclusion" },
+  ]}
+/>
+
+<h2 id="iou">Intersection over Union</h2>
+
+To evaluate a detector, you need a set of test photos where people have already drawn a box around every object. These boxes are called the *ground truth*. The detector draws its own boxes on the same photos, and the evaluation compares the two sets.
+
+A predicted box almost never matches a ground truth box exactly, so we need a way to measure how close the two are. One simple option is to measure how much of the object the predicted box covers. However, a detector could get a perfect score by drawing a giant box over half the street, since that box covers 100% of the car. The measure also has to account for the extra area.
+
+*Intersection over Union* (IoU) does this. It's the area where the two boxes overlap, divided by the total area they cover together. A box that is too large increases the total area, which lowers the score.
+
+<Formula caption="0 means the boxes share no area. 1 means they match exactly.">
+  <div class="formula-line">
+    <span class="expr">
+      <span class="fn">IoU</span>(<var>A</var>, <var>B</var>)
+      <span class="op">=</span>
+      <span class="frac">
+        <span><span class="fn">Area</span>(<var>A</var> &cap; <var>B</var>)</span>
+        <span><span class="fn">Area</span>(<var>A</var> &cup; <var>B</var>)</span>
+      </span>
+    </span>
+    <span class="expr">
+      <span class="op">=</span>
+      <span class="frac">
+        <span>Intersection</span>
+        <span><span class="fn">Area</span>(<var>A</var>) <span class="op">+</span> <span class="fn">Area</span>(<var>B</var>) <span class="op">&minus;</span> Intersection</span>
+      </span>
+    </span>
+  </div>
+</Formula>
+
+For example, take two boxes that are both 100 pixels wide and 100 pixels tall, with one shifted 20 pixels to the right. They overlap on 80 × 100 = 8,000 pixels, and together they cover 12,000 pixels. The IoU is 8,000 / 12,000 = 0.67.
+
+Figure 1 shows the IoU between a real car and a predicted box.
+
+<Figure
+  title="Figure 1. IoU between a predicted box and a real car"
+  prompt="A giant box can cover the whole car and still score 0.22. Drag the box or its corners to see how overlap and total area change IoU, or try Just passes at 0.50."
+>
+  <IoUPlayground />
+</Figure>
+
+<WithNote label="Where 0.50 comes from">
+  To decide whether a box is close enough, we compare its IoU with a threshold. The most common threshold is `0.50`. This is more forgiving than it sounds. If a perfect box slides sideways by a third of the car's length, its IoU is still exactly `0.50`, as the `Just passes` example in Figure 1 shows.
+
+  <Fragment slot="note">
+    The [Pascal VOC](http://host.robots.ox.ac.uk/pascal/VOC/) benchmark made 0.50 the standard in the 2000s. COCO ([Lin et al., 2014](https://arxiv.org/abs/1405.0312)) added stricter thresholds, up to 0.95.
+  </Fragment>
+</WithNote>
+
+<h2 id="matching">Matching boxes to objects</h2>
+
+IoU tells us how well one box fits one object. A photo usually has many of both, so the next step is to decide which box goes with which object.
+
+What happens if a detector draws ten boxes around the same car? If all ten counted as correct, a detector could raise its score by repeating itself. To prevent this, each object can be matched only once. Within each photo, the evaluation sorts the boxes by confidence and goes through them from highest to lowest. Each box is compared against objects of the same class in that photo and claims the unmatched object with the highest IoU (if it clears the threshold). Each box then falls into one of two groups:
+
+- A *true positive* (TP) has the right label, an IoU at or above the threshold, and an object that hasn't been matched yet.
+- A *false positive* (FP) is any other box. It's a false alarm.
+
+An object that is still unmatched at the end is a *false negative* (FN), which means the detector missed it. (This is COCO's matching rule; Pascal VOC checks the single highest-IoU object first and marks the box a false positive if that object is already claimed.)
+
+Figure 2 goes through this process for six boxes and four cars. Boxes A and B are both on Car 1. B fits the car much better, with an IoU of `0.90` compared to `0.58` for A. However, A has the higher confidence, so it's matched first and B becomes a false positive.
+
+<Figure
+  title="Figure 2. Matching six boxes in order of confidence"
+  prompt="Confidence order decides which box claims an object first, even when a later box fits better. Step through the boxes, drag a card to change its rank, or switch to Wrong label to see a misclassified box count twice."
+>
+  <MatchingLab />
+</Figure>
+
+This might seem unfair to B. However, a detector running on a real street has no ground truth to compare against. Confidence is the only thing that tells you which of its boxes to trust, so a detector that is confident about the worse box has made a real mistake.
+
+A wrong label is counted twice. In the `Wrong label` scene, box C fits a cyclist almost perfectly but calls it a car. The box is a false positive, and because nothing else matched the cyclist, the cyclist is a false negative.
+
+<WithNote label="NMS uses confidence too">
+  Because duplicates count as false positives, most detectors remove them before returning their boxes. When several boxes with the same label overlap a lot, the detector keeps the most confident one and deletes the rest. This step is called *non-maximum suppression* (NMS).
+
+  <Fragment slot="note">
+    NMS has the same weakness as box A and box B. If the most confident box fits badly, the better one is deleted.
+  </Fragment>
+</WithNote>
+
+<DeepDive title="When NMS deletes the wrong box">
+
+  NMS can also delete boxes that aren't duplicates. For example, two people standing close together might overlap with an IoU of `0.60`. If NMS deletes anything that overlaps by more than `0.50`, one of the two people disappears.
+
+  Soft-NMS ([Bodla et al., 2017](https://arxiv.org/abs/1704.04503)) lowers the confidence of overlapping boxes instead of deleting them. DETR ([Carion et al., 2020](https://arxiv.org/abs/2005.12872)) avoids the problem by training the model to return one box per object, so it doesn't need NMS.
+
+</DeepDive>
+
+<h2 id="precision-recall">Precision and recall</h2>
+
+Once every box is marked as correct or wrong, we can summarize the result with two numbers. *Precision* is the share of the predicted boxes that are correct. *Recall* is the share of the real objects that were found.
+
+<Formula caption="In Figure 2: 3 correct, 3 false alarms, 1 missed. Precision is 3/6 = 0.50 and recall is 3/4 = 0.75.">
+  <div class="formula-line split-eq">
+    <span class="expr">
+      <span class="fn">Precision</span> <span class="op">=</span>
+      <span class="frac"><span>TP</span><span>TP <span class="op">+</span> FP</span></span>
+    </span>
+    <span class="expr">
+      <span class="fn">Recall</span> <span class="op">=</span>
+      <span class="frac"><span>TP</span><span>TP <span class="op">+</span> FN</span></span>
+    </span>
+  </div>
+</Formula>
+
+You need both, because each one is easy to push up alone. A detector that returns only its single most confident box might have a precision of 1.0 while missing almost everything. A detector that covers the photo with boxes might find every object, but most of its boxes would be wrong.
+
+There is a tradeoff between the two, and the confidence score controls it. An application usually shows only the boxes above some confidence limit, such as `0.50`. Lowering that limit can add true hits, false alarms, or both; raising it cuts false alarms at the risk of missing real objects.
+
+This makes it hard to compare two detectors at a single limit, because the limit that suits one might not suit the other. It would be better to compare them across all limits at once.
+
+<h2 id="pr-curve">The precision-recall curve</h2>
+
+The *precision-recall curve* shows how precision and recall change as the confidence limit goes down. After matching boxes inside each photo, the evaluation pools all boxes of a class across the test set, sorts them by confidence, and computes precision and recall for the first box alone, then for the first two, then for the first three, until the end of the list. Each step gives one point on the curve.
+
+The shaded area under the curve (with dips smoothed out, which we cover next) is the *Average Precision* (AP). A detector that ranks all its correct boxes above its wrong ones, and finds every object, has an AP of `1.0`.
+
+Figure 3 tracks eight boxes and five cars using COCO's 101-point AP, showing three things to watch for:
+
+- Early mistakes hurt far more than late ones: the first four boxes are correct (precision stays at `1.00` while recall reaches `4/5 = 0.80`), box 5 is wrong (precision drops to `0.80`), and moving a wrong box to the top lowers precision for every point after it. Box 8 comes after all five cars are found and does not increase recall, so it leaves AP unchanged.
+- AP depends only on rank order, not raw score values: cutting every confidence score in half (`0.96` to `0.48`) leaves AP untouched.
+- A strict confidence limit throws away late hits: keeping only boxes above `0.50` stops at box 6 (`0.54`), dropping box 7 and pulling 101-point AP from `0.943` down to `0.802` (slightly above the `0.800` exact rectangle because of 101-point sampling).
+
+<Figure
+  title="Figure 3. A precision-recall curve built one box at a time"
+  prompt="Rank order drives AP while raw score values do not. Drag the confidence limit line, move a wrong box to the top, or cut every score in half to see how the curve and AP respond."
+>
+  <PRCurveLab />
+</Figure>
+
+Because low-confidence mistakes cost so little, evaluation scripts usually keep boxes with scores as low as `0.001` so they don't throw away late hits like box 7.
+
+> **Tip:** if your mAP is lower than you expect, check the confidence limit used during evaluation. A limit that makes sense in an application, such as `0.25` or `0.50`, removes boxes that would have raised the score.
+
+<DeepDive title="When changing the scores does change AP">
+
+  There is an exception to the rule that only order matters. Many tools keep only the top 100 or 300 boxes per photo. If all classes share that limit, raising the scores of one class can push boxes from other classes off the list. The AP of those classes then falls, even though their own order never changed.
+
+  The official COCO tool (`pycocotools`) avoids this by giving each class its own limit of 100 boxes per photo.
+
+</DeepDive>
+
+<DeepDive title="Why not accuracy or ROC-AUC?">
+
+  If you come from classification, you might wonder why detection doesn't use accuracy or ROC-AUC. Both depend on true negatives, which here would be the empty places where the detector correctly drew nothing. A photo has no natural number of empty places, and any reasonable count is huge.
+
+  For example, say there are `10,000` empty patches and `10` cars. A detector that finds all the cars and adds `10` false alarms has a false-positive rate of `10 / 10,000 = 0.001`, which looks excellent. However, half of its boxes are wrong. Precision shows this right away.
+
+</DeepDive>
+
+<h2 id="average-precision">Average Precision</h2>
+
+So far, we've described AP as the area under the precision-recall curve. If the curve were a rectangle, the exact area would be easy to compute. For example, a detector that keeps a precision of `0.90` until it has found `80%` of the objects, and never finds the rest (so precision is `0` beyond `0.80` recall), has an exact AP of `0.90 × 0.80 = 0.72`.
+
+Real curves aren't rectangles. They zigzag, because precision drops at each wrong box and climbs again at each correct one. These dips don't tell us much. If lowering the confidence limit a little gives you both better precision and better recall, you would never choose to stop in the dip.
+
+For this reason, the curve is smoothed before the area is measured. At each level of recall, we use the best precision available at that recall or higher. Going from right to left, the line can rise but never fall, turning the zigzag into a staircase of flat steps.
+
+Benchmarks turn that smoothed staircase into a single number in three ways:
+
+- Pascal VOC 2010 (exact area) sums the width × height of every flat step directly, giving `0.614` on Figure 4's 5-object curve with no approximation.
+- Pascal VOC 2007 (11 points) averages the curve's height at 11 recall points (`0.0, 0.1, ..., 1.0`). Because `0.1` spacing is coarse, it can push AP either up or down: here, the step from `0.0` to `0.2` is `20%` of the width yet gets sampled at 3 of 11 points (`0.0, 0.1, 0.2`, or `27%` of the average), inflating AP to `0.649`.
+- COCO (101 points) averages 101 recall points spaced by `0.01` (`0.00, 0.01, ..., 1.00`). The finer grid stays close to the exact area (`0.618`) while giving every class a fixed 101-point curve to store and average.
+
+<Figure
+  title="Figure 4. Smoothing a precision-recall curve and measuring its area"
+  prompt="All three benchmarks measure the same smoothed staircase, yet return different numbers. Smooth the curve with Fill the dips or the blue handle, then click Exact area, 11 points, or 101 points to compare the formulas."
+>
+  <InterpolationLab />
+</Figure>
+
+Because each method summarizes the same curve differently, two papers can report different AP scores for the exact same boxes. Before comparing two numbers, check which benchmark rule produced them.
+
+<DeepDive title="The formula and the NumPy code">
+
+  <Formula caption="Top: at each recall r, keep the highest precision reachable at r or higher. Bottom: COCO averages that smoothed precision across 101 recall points.">
+    <div class="formula-line">
+      <span class="expr">
+        <span><var>p</var><sub>interp</sub>(<var>r</var>)</span>
+        <span class="op">=</span>
+        <span class="mathop">
+          <span class="mathop-word">max</span>
+          <span class="mathop-sub"><var>r&#771;</var> &ge; <var>r</var></span>
+        </span>
+        <span><var>p</var>(<var>r&#771;</var>)</span>
+      </span>
+    </div>
+    <div class="formula-line">
+      <span class="expr">
+        <span><span class="fn">AP</span><sub>101</sub></span>
+        <span class="op">=</span>
+        <span class="frac"><span>1</span><span>101</span></span>
+        <span class="mathop">
+          <span class="mathop-sym">&sum;</span>
+          <span class="mathop-sub"><var>r</var> &isin; &#123;0, 0.01, &hellip;, 1&#125;</span>
+        </span>
+        <span><var>p</var><sub>interp</sub>(<var>r</var>)</span>
+      </span>
+    </div>
+  </Formula>
+
+  ```python
+  import numpy as np
+
+  def average_precision(is_tp: np.ndarray, num_gt: int, method: str = "101pt") -> float:
+      """Compute single-class AP from TP/FP flags sorted by descending confidence."""
+      if num_gt == 0:
+          return float("nan")  # Exclude absent classes when averaging with np.nanmean
+      if len(is_tp) == 0:
+          return 0.0
+      is_tp = np.asarray(is_tp, dtype=bool)
+      tp = np.cumsum(is_tp, dtype=np.float64)
+      fp = np.cumsum(~is_tp, dtype=np.float64)
+      recall = tp / num_gt
+      precision = tp / (tp + fp)
+
+      # Keep the best precision seen so far, moving right to left
+      mrec = np.concatenate(([0.0], recall, [1.0]))
+      mpre = np.concatenate(([0.0], precision, [0.0]))
+      for i in range(len(mpre) - 2, -1, -1):
+          mpre[i] = max(mpre[i], mpre[i + 1])
+
+      if method == "all":
+          idx = np.where(mrec[1:] != mrec[:-1])[0]
+          return float(np.sum((mrec[idx + 1] - mrec[idx]) * mpre[idx + 1]))
+
+      grid = np.linspace(0.0, 1.0, 11 if method == "11pt" else 101)
+      sampled = [mpre[mrec >= r - 1e-12].max() for r in grid]
+      return float(np.mean(sampled))
+  ```
+
+  You might wonder what the `1e-12` is for. Computers store `0.7` and `70 × 0.01` as slightly different numbers, so comparing without a tolerance can skip a point. With 10 objects and a list of 7 right, 10 wrong, 3 right, that slip changes AP from `0.8515` to `0.8465`. `pycocotools` compares without a tolerance, so its results can include this slip.
+
+</DeepDive>
+
+<h2 id="coco-map">Mean Average Precision</h2>
+
+AP is computed for one class at a time, using the boxes of that class from all the test photos together. To get mAP, compute AP for each class that has at least one ground-truth object in the test set and take the mean (classes absent from the ground truth are left out, while present classes with zero hits score `0`). For example, if AP is `0.80` for cars, `0.60` for cyclists and `0.40` for signs, mAP is `(0.80 + 0.60 + 0.40) / 3 = 0.60`.
+
+Every class has the same weight, no matter how many objects it has. This matters when some classes are rare. Imagine a test set with 5,000 cars and 5 ambulances. A detector that finds every car and no ambulances has found 99.9% of the objects, but its mAP is at most 0.50, because its AP for ambulances is 0.
+
+### Averaging over IoU thresholds
+
+With a single IoU threshold of `0.50`, a box that barely passes counts as much as a perfect one. COCO, the benchmark that most detection papers report, deals with this by repeating the evaluation at ten thresholds, from `0.50` to `0.95` in steps of `0.05`, and averaging the results. A box with an IoU of `0.72` passes five of the ten thresholds, while a box with an IoU of `0.92` passes nine. Detectors that draw tighter boxes therefore get a higher score.
+
+Figure 5 compares two detectors that find the same objects. At a threshold of `0.50`, both have a perfect score. Averaged over all ten thresholds, the one with loose boxes gets `0.268` and the one with snug boxes gets `0.849`.
+
+<Figure
+  title="Figure 5. Two detectors evaluated at ten IoU thresholds"
+  prompt="Both detectors score 1.000 at IoU 0.50, yet separate sharply once tighter thresholds count. Slide the threshold from 0.50 to 0.95 or click Raise the threshold to see where loose boxes fall away."
+>
+  <CocoSweepLab />
+</Figure>
+
+The two versions of the metric are usually written as `mAP@50` and `mAP@50:95`, and comparing them is useful. If your training log shows `mAP@50 = 0.88` and `mAP@50:95 = 0.41`, the detector finds most of the objects but probably draws loose boxes around them.
+
+<WithNote label="COCO's size groups">
+  Small objects are hit hardest by strict thresholds. On a sign that is 16 pixels wide, an error of one pixel already lowers the IoU to `0.88`, while the same error on a large car is barely noticeable. This is why COCO also reports AP separately for small, medium and large objects.
+
+  <Fragment slot="note">
+    COCO uses inclusive ranges that share their borders: small is up to 32×32 px² (1,024 px²), medium is 1,024 to 9,216 px² (96×96 px²), and large is 9,216 px² and above. The logs call them AP_S, AP_M and AP_L.
+  </Fragment>
+</WithNote>
+
+<DeepDive title="The full COCO formula, crowds and object size">
+
+  <Formula caption="Average AP over all C classes, then over the ten IoU thresholds.">
+    <div class="formula-line">
+      <span class="expr">
+        <span><span class="fn">mAP</span><sub>COCO</sub></span>
+        <span class="op">=</span>
+        <span class="frac"><span>1</span><span>10</span></span>
+        <span class="mathop">
+          <span class="mathop-sym">&sum;</span>
+          <span class="mathop-sub"><var>&tau;</var> &isin; &#123;0.50, 0.55, &hellip;, 0.95&#125;</span>
+        </span>
+      </span>
+      <span class="expr">
+        <span class="paren">(</span>
+        <span class="frac"><span>1</span><span><var>C</var></span></span>
+        <span class="mathop">
+          <span class="mathop-sup"><var>C</var></span>
+          <span class="mathop-sym">&sum;</span>
+          <span class="mathop-sub"><var>c</var> = 1</span>
+        </span>
+        <span><span class="fn">AP</span><sub>101</sub>(<var>c</var>, <var>&tau;</var>)</span>
+        <span class="paren">)</span>
+      </span>
+    </div>
+  </Formula>
+
+  COCO takes object size from the `area` field in the ground truth. In the official dataset, `area` is measured from the object's outline, so it's often smaller than width times height.
+
+  When COCO evaluates one size group, it ignores ground-truth objects from the other groups as well as unmatched predictions whose own area falls outside the group. A box that matches an ignored object counts as neither right nor wrong. Dense crowds, marked `iscrowd=1`, are ignored in the same way, and any number of boxes may match one crowd using intersection divided by the predicted box's area (IoA) instead of the union.
+
+</DeepDive>
+
+<h2 id="production-traps">Limitations of mAP</h2>
+
+mAP compresses a detector's behavior across every class, threshold, and confidence level into one number. Some problems are invisible to mAP altogether, some are hidden by `mAP@50`, and others lower mAP without telling you why. Figure 6 walks through five common cases:
+
+- Scores too high (invisible to mAP): because mAP depends only on rank order, shifting every confidence score up by `+0.20` leaves mAP at `0.622`, yet an app filtering at `0.50` jumps from 1 false alarm to 7.
+- Small boxes slip (hidden by `mAP@50`): a 5 px shift barely affects a 120 px car (`IoU 0.92`) and leaves a 16 px sign at `IoU 0.52`, so `mAP@50` stays at `1.000` even as `mAP@50:95` drops to `0.500` and small-sign AP falls to `0.100`.
+- Duplicate boxes (mAP drops, recall stays 100%): adding 4 extra boxes on already-detected cars leaves recall at 8 of 8 found, while the duplicates count as false alarms and pull mAP down from `1.000` to `0.710`.
+- Rare class missed (mAP drops, total recall stays high): missing all 3 signs in a 103-object scene keeps overall recall at `97.1%`, yet mAP plunges to `0.500` because those 3 signs have the same weight as all 100 cars.
+- Crowded photo (mAP drops despite perfect detection): even when a detector finds all 140 cars, COCO's 100-box limit per class in each photo ignores the remaining 40, capping mAP at `0.713`.
+
+<Figure
+  title="Figure 6. Five gaps between mAP and what happens on screen"
+  prompt="Each tab isolates a case where mAP either misses a failure or drops without explaining why. Pick a tab and adjust its sliders to see how mAP diverges from recall and user-visible errors."
+>
+  <FailureModesLab />
+</Figure>
+
+This first trap matters most once a detector is in a product. mAP evaluates your detector across all confidence limits at once, whereas your product runs at a single operating threshold. After picking that threshold, measure precision, recall, and false alarms per image on a held-out validation set, and re-tune the cutoff every time you retrain.
+
+mAP is still a good choice for comparing detectors during development. Since an average can hide a weak spot, look at the AP of each class and each size group as well.
+
+<DeepDive title="Fixing scores that are too high">
+
+  Moving the confidence limit is enough to fix the example in Figure 6. If you also want a score of `0.80` to mean "correct 80% of the time", you need *calibration*, which adjusts the scores using a separate set of labeled photos.
+
+  Temperature scaling ([Guo et al., 2017](https://arxiv.org/abs/1706.04599)) is a popular calibration method. However, for detectors that score each class with a sigmoid, it can never move a score across `0.50`, so it can't remove false alarms at that limit. Platt scaling and isotonic regression can.
+
+</DeepDive>
+
+<h2 id="field-reference">mAP names in training logs</h2>
+
+Different tools use different names for the same metric. COCO, for example, writes `AP` for what most people call mAP. The table below lists the names you're most likely to see.
+
+| Name | What it measures | What it doesn't show |
+| --- | --- | --- |
+| `AP50` or `mAP@50` | Whether objects are found, with loose boxes allowed | How well the boxes fit |
+| `AP75` | Whether objects are found with well-fitting boxes | How close the failed boxes were |
+| `mAP@50:95`, or `AP` in COCO | Both, averaged over ten IoU thresholds | Whether the confidence scores can be trusted |
+| `AP_S`, `AP_M`, `AP_L` | Results on small, medium and large objects | How few objects a group might contain |
+| `AR@100` | Recall averaged over all classes and ten IoU thresholds, with up to 100 boxes per class in each photo | False alarms |
+
+<DeepDive title="Why two tools give different mAP for the same boxes">
+
+  If you run the same boxes through two libraries, you might get two different numbers. One of these settings is often the cause. The Ultralytics column describes version 8.4.260, from December 2026.
+
+  | Setting | `pycocotools` | `torchmetrics` | Ultralytics YOLO |
+  | --- | --- | --- | --- |
+  | Boxes kept per photo | 100 per class | 100 per class | 300 across all classes in `val` (100 per class in COCO JSON eval) |
+  | How area is measured | 101 points | 101 points (uses a COCO tool) | 101 points |
+  | Object size | `area` field, required | `area` if given, else computed | From a COCO tool, when saving JSON |
+  | Lowest score kept | Whatever is in your file | Whatever you pass in | `0.001` in `val`, `0.25` in `predict` |
+
+  Before version 8.4.219, Ultralytics drew sloped lines between points instead of reading flat steps, so older releases can report a slightly different AP.
+
+</DeepDive>
+
+<DeepDive title="Finding out why mAP is low">
+
+  TIDE ([Bolya et al., 2020](https://arxiv.org/abs/2008.08115)) is a tool that sorts mistakes into six types. It fixes one type at a time and measures how much AP comes back, which tells you which type is worth working on first.
+
+  | Mistake | What went wrong |
+  | --- | --- |
+  | `Cls` | The box fits, but the label is wrong |
+  | `Loc` | The label is right, but the box fits badly (IoU between `0.10` and `0.50`) |
+  | `Both` | Wrong label and a badly fitting box |
+  | `Dupe` | A second box on an object already claimed |
+  | `Bkg` | A box on empty background |
+  | `Miss` | An object nobody found |
+
+  Some `Bkg` false alarms are labeling mistakes. If the person labeling the photos missed a car, a detector that finds it gets penalized as a false positive.
+
+</DeepDive>
+
+<h2 id="conclusion">Conclusion</h2>
+
+mAP measures whether a detector finds the objects, and whether its most confident boxes are the correct ones. IoU decides whether a box fits. Matching decides whether the box counts. The precision-recall curve shows what happens as less confident boxes are included, AP turns that curve into a number, and mAP averages the number over classes and, in COCO's case, over IoU thresholds.
+
+A higher mAP usually means a better detector. It doesn't tell you which confidence limit to use, or how many false alarms your users will see at that limit, so those need to be measured separately.
+
+This post covered only boxes on single images. The same idea is used for instance segmentation, where IoU is computed on object outlines instead of boxes.

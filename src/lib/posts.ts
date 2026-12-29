@@ -9,5 +9,14 @@ export const formatDate = (d: Date) =>
   d.toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 
 export function readingTime(text: string) {
-  return Math.max(1, Math.round(text.split(/\s+/).length / 220));
+  const cleaned = text
+    .replace(/^---[\s\S]*?---\s*/m, "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/^\s*import\s+.*$/gm, " ")
+    .replace(/^\s*export\s+.*$/gm, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\{[^}]*\}/g, " ")
+    .trim();
+  const words = cleaned ? cleaned.split(/\s+/).length : 0;
+  return Math.max(1, Math.round(words / 220));
 }

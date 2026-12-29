@@ -1,0 +1,417 @@
+<div class="fx" data-lab="failure">
+  <div class="fm-tabs" role="tablist" aria-label="Problem">
+    <button type="button" role="tab" id="fm-tab-calib" aria-controls="fm-panel" class="fx-opt" data-trap="calib">Scores too high</button>
+    <button type="button" role="tab" id="fm-tab-dups" aria-controls="fm-panel" class="fx-opt" data-trap="dups">Duplicate boxes</button>
+    <button type="button" role="tab" id="fm-tab-small" aria-controls="fm-panel" class="fx-opt" data-trap="small">Small boxes slip</button>
+    <button type="button" role="tab" id="fm-tab-rare" aria-controls="fm-panel" class="fx-opt" data-trap="rare">Rare class missed</button>
+    <button type="button" role="tab" id="fm-tab-dense" aria-controls="fm-panel" class="fx-opt" data-trap="dense">Crowded photo</button>
+  </div>
+  <div id="fm-panel" role="tabpanel" aria-labelledby="fm-tab-calib" data-role="panel">
+    <p class="fm-intro" data-role="intro"></p>
+    <svg viewBox="0 0 760 300" data-role="scene" role="img"></svg>
+    <p class="fm-scene-bar fx-k" data-role="scene-bar"></p>
+    <div class="fx-pad">
+      <div class="fx-bar fm-ctrl" data-role="controls"></div>
+      <div class="fm-gauges" data-role="gauges"></div>
+      <p class="fx-say" data-role="say" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { computeCocoMAP, computeIoU, computeOperatingPoint, type Box, type GTBox, type PredBox } from "../../lib/map-math";
+  import { Glide, car, clamp, f2, f3, frame, miniCar, onResize, sign, street, tag, text, unit } from "../../lib/figkit";
+
+  document.querySelectorAll<HTMLElement>('[data-lab="failure"]').forEach((root) => {
+    const $ = <T extends Element = HTMLElement>(r: string) => root.querySelector<T>(`[data-role="${r}"]`)!;
+    const svg = $<SVGSVGElement>("scene");
+    const W = 760;
+    const H = 300;
+    type Trap = "calib" | "dups" | "small" | "rare" | "dense";
+    type Key = "bias" | "cutoff" | "dups" | "shift" | "missed" | "cap";
+    /* What the sliders say, and the same values gliding toward it for drawing */
+    const S: Record<Key, number> = { bias: 0.2, cutoff: 0.5, dups: 4, shift: 5, missed: 3, cap: 100 };
+    let trap: Trap = "calib";
+    const g = new Glide<Key>({ ...S }, () => draw());
+
+    interface Gauge { label: string; before: number; after: number; max?: number; bad?: boolean; whole?: boolean }
+    interface Ctrl { key: Key; label: string; min: number; max: number; step: number; show: (v: number) => string }
+    interface Case { intro: string; bar?: () => string; ctrls: Ctrl[]; aria: string; gauges: () => Gauge[]; say: () => string; draw: (u: number) => string }
+
+    const boxOf = (id: string, cls: GTBox["cls"], box: Box, areaPx: number): GTBox => ({ id, cls, box, areaPx });
+    const asPred = (gt: GTBox, score: number, box = gt.box): PredBox => ({ id: `p${gt.id}`, cls: gt.cls, score, box: { ...box }, areaPx: gt.areaPx });
+
+    /* ---------- Scores too high ---------- */
+    const TP = [0.68, 0.66, 0.63, 0.6, 0.54, 0.51, 0.26];
+    const FP = [0.57, 0.44, 0.41, 0.38, 0.36, 0.33, 0.31, 0.28];
+    const carAt = (i: number): Box => ({ x: 22 + (i % 5) * 150 + (i > 4 ? 22 : 0), y: i > 4 ? 124 : 56, w: 84, h: 40 });
+    const wrongAt = (i: number): Box => ({ x: 115 + (i % 4) * 150 + (i > 3 ? 22 : 0), y: i > 3 ? 129 : 61, w: 46, h: 31 });
+    const CAR_ORDER = [2, 5, 9, 0, 7, 3, 6, 1, 4, 8];
+    const cGts = CAR_ORDER.map((slot, i) => boxOf(`c${i}`, "car", carAt(slot), 12000));
+    const cPreds = (bias: number): PredBox[] => {
+      const s = (v: number) => Number(Math.min(0.99, v + bias).toFixed(3));
+      return [
+        ...TP.map((v, i) => asPred(cGts[i], s(v))),
+        ...FP.map((v, i): PredBox => ({ id: `fp${i}`, cls: "car", score: s(v), box: wrongAt([5, 2, 7, 0, 4, 3, 6, 1][i]), areaPx: 12000 })),
+      ];
+    };
+    const at = (gts: GTBox[], preds: PredBox[], cut = 0, cap = Infinity) => ({ m: computeCocoMAP(gts, preds, cap), o: computeOperatingPoint(gts, preds, 0.5, cut, cap) });
+
+    /* ---------- Duplicate boxes ---------- */
+    const dGts = Array.from({ length: 8 }, (_, i) => boxOf(`c${i}`, "car", { x: i * 100, y: 0, w: 60, h: 40 }, 12000));
+    const dPreds = (k: number): PredBox[] => [
+      ...dGts.map((gt, i) => asPred(gt, 0.94 - i * 0.04)),
+      ...dGts.slice(0, k).map((gt, i) => ({ ...asPred(gt, 0.92 - i * 0.04, { ...gt.box, x: gt.box.x + 1, y: 1 }), id: `dup${i}` })),
+    ];
+
+    /* ---------- Small boxes slip ---------- */
+    const sGts = [
+      ...Array.from({ length: 4 }, (_, i) => boxOf(`c${i}`, "car", { x: i * 160, y: 0, w: 120, h: 60 }, 12000)),
+      ...Array.from({ length: 6 }, (_, i) => boxOf(`s${i}`, "sign", { x: i * 40, y: 120, w: 16, h: 16 }, 256)),
+    ];
+    const sPreds = (dx: number) => sGts.map((gt, i) => asPred(gt, 0.95 - i * 0.03, { ...gt.box, x: gt.box.x + dx }));
+
+    /* ---------- Rare class missed ---------- */
+    const rGts = [
+      ...Array.from({ length: 100 }, (_, i) => boxOf(`c${i}`, "car", { x: i * 100, y: 0, w: 60, h: 40 }, 12000)),
+      ...Array.from({ length: 3 }, (_, i) => boxOf(`s${i}`, "sign", { x: i * 40, y: 120, w: 20, h: 20 }, 400)),
+    ];
+    const rPreds = (missed: number) => rGts.map((gt, i) => asPred(gt, 0.96 - i * 0.002)).filter((_, i) => i < 103 - missed);
+
+    /* ---------- Crowded photo ---------- */
+    const pGts = Array.from({ length: 140 }, (_, i) => boxOf(`d${String(i).padStart(3, "0")}`, "car", { x: (i % 14) * 80, y: Math.floor(i / 14) * 60, w: 60, h: 40 }, 12000));
+    const pPreds = pGts.map((gt, i) => asPred(gt, 0.98 - i * 0.002));
+
+    const lot = (n: number, cols: number, x0: number, y0: number, w: number, h: number, fill = 0.62): Box[] =>
+      Array.from({ length: n }, (_, i) => ({ x: x0 + (i % cols) * w, y: y0 + Math.floor(i / cols) * h, w: w * 0.78, h: h * fill }));
+    const tarmac = (extra = "") => `<rect width="${W}" height="${H}" fill="var(--st-road)"/>${extra}`;
+    const RARE = lot(100, 10, 24, 18, 48, 27.2);
+    const DENSE = lot(140, 20, 24, 24, 36, 38, 0.42);
+
+    const cases: Record<Trap, Case> = {
+      calib: {
+        intro: "Every confidence score shifted up by +0.20 (miscalibration). Raise the app cutoff to match the shift (0.50 + added bias) to clear the false alarms without changing mAP.",
+        bar: () => "Teal boxes = real cars · Red boxes = false alarms on empty road",
+        aria: "What the app shows on a street with ten cars, and a scale of confidence scores below it",
+        ctrls: [
+          { key: "bias", label: "Added to every score", min: 0, max: 0.3, step: 0.01, show: (v) => `+${f2(v)}` },
+          { key: "cutoff", label: "The app shows boxes from", min: 0.2, max: 0.9, step: 0.01, show: f2 },
+        ],
+        gauges: () => {
+          const a = at(cGts, cPreds(0), 0.5);
+          const b = at(cGts, cPreds(S.bias), S.cutoff);
+          return [
+            { label: "mAP", before: a.m.mAP, after: b.m.mAP },
+            { label: "False alarms on screen", before: a.o.fp, after: b.o.fp, max: 8, bad: true, whole: true },
+            { label: "Cars found, of 10", before: a.o.tp, after: b.o.tp, max: 10, whole: true },
+          ];
+        },
+        say: () => {
+          const a = at(cGts, cPreds(0), 0.5).o;
+          const b = at(cGts, cPreds(S.bias), S.cutoff).o;
+          const movedBias = Math.abs(S.bias) > 1e-6;
+          const movedCut = Math.abs(S.cutoff - 0.5) > 1e-6;
+          if (!movedBias && !movedCut) return "At a limit of 0.50, the app shows 6 of the 10 cars and 1 false alarm.";
+          if (!movedBias) {
+            return b.fp > a.fp
+              ? `Lowering the limit to ${f2(S.cutoff)} lets in ${b.fp} false alarms instead of ${a.fp}, while mAP stays at 0.622 because mAP evaluates all limits at once.`
+              : `Raising the limit to ${f2(S.cutoff)} leaves ${b.tp} of 10 cars and ${b.fp} false ${b.fp === 1 ? "alarm" : "alarms"}, while mAP stays at 0.622.`;
+          }
+          if (b.fp > a.fp) return `The app now shows ${b.fp} false alarms instead of ${a.fp}. Every score moved by +${f2(S.bias)}, so the order of the boxes and the mAP are unchanged.`;
+          if (b.tp >= a.tp) {
+            return movedCut
+              ? `With the limit raised to ${f2(S.cutoff)}, false alarms are back to ${b.fp} and mAP hasn't moved. The model didn't need retraining, only a new limit.`
+              : `Adding +${f2(S.bias)} wasn't enough to push extra false alarms past 0.50, and mAP hasn't moved.`;
+          }
+          return `The limit of ${f2(S.cutoff)} is now too strict. The app shows ${b.tp} of the 10 cars, down from ${a.tp}, and mAP still hasn't moved.`;
+        },
+        draw: (u) => {
+          const out = [street(W, 214, { edge: 30 })];
+          for (let i = 0; i < 8; i++) {
+            const b = wrongAt(i);
+            out.push(`<ellipse cx="${b.x + b.w / 2}" cy="${b.y + b.h / 2}" rx="16" ry="8" fill="#000" opacity=".2"/>`);
+          }
+          for (let i = 0; i < 10; i++) out.push(car(carAt(i), i * 5 + 1));
+          const preds = cPreds(0);
+          const cut = g.v.cutoff;
+          const dots: string[] = [];
+          const sx = (s: number) => 40 + ((s - 0.2) / 0.8) * 690;
+          const y = 246;
+          preds.forEach((p, i) => {
+            const s = Math.min(0.99, p.score + g.v.bias);
+            const tone = i < 7 ? "tp" : "fp";
+            const show = clamp((s - cut) / 0.015 + 0.6, 0, 1);
+            if (show > 0) {
+              const grow = (1 - show) * 7;
+              out.push(frame({ x: p.box.x - 3 - grow, y: p.box.y - 3 - grow, w: p.box.w + 6 + grow * 2, h: p.box.h + 6 + grow * 2 }, tone, u, { op: show, fill: 0.16 }));
+              if (W / u > 520) out.push(tag(p.box.x - 3, p.box.y - 5, f2(s), tone, u, { op: show, px: 11.5 }));
+            }
+            dots.push(`<circle cx="${sx(s)}" cy="${y + (i % 2 ? 5 : -5)}" r="${7.5 * Math.min(u, 1.2)}" fill="var(--det-${tone})" opacity="${show > 0.5 ? 1 : 0.3}"/>`);
+          });
+          out.push(`<rect y="214" width="${W}" height="${H - 214}" fill="var(--surface)"/>`);
+          out.push(`<rect x="${sx(cut)}" y="226" width="${sx(1) - sx(cut)}" height="40" rx="4" fill="var(--rule)"/>`);
+          out.push(`<path d="M${sx(0.2)} ${y}H${sx(1)}" stroke="var(--line)"/>`, ...dots);
+          out.push(`<path d="M${sx(cut)} 221V271" stroke="var(--ink)" stroke-width="${2.5 * u}"/>`);
+          if (W / u > 520) {
+            if (cut > 0.34) out.push(text(sx(cut) - 8 * u, 236, "hidden", u, { anchor: "end", px: 11, fill: "var(--muted)" }));
+            if (cut < 0.84) out.push(text(sx(cut) + 8 * u, 236, "shown in app", u, { anchor: "start", px: 11, fill: "var(--ink)", weight: 600 }));
+          }
+          for (const t of [0.2, 0.4, 0.6, 0.8, 1]) out.push(text(sx(t), 268 + 14 * u, t.toFixed(1), u, { anchor: "middle", px: 12 }));
+          out.push(text(sx(0.3), 268 + 14 * u, "confidence", u, { anchor: "middle", px: 12, op: W / u > 520 ? 1 : 0 }));
+          return out.join("");
+        },
+      },
+
+      dups: {
+        intro: "Non-maximum suppression missed duplicate boxes on the same cars. Recall stays perfect because every car is found, while extra boxes ranked above later hits drag mAP down.",
+        aria: "Eight cars, some with a second box on top",
+        ctrls: [{ key: "dups", label: "Cars with a second box", min: 0, max: 8, step: 1, show: (v) => `${v} of 8` }],
+        gauges: () => {
+          const b = at(dGts, dPreds(S.dups));
+          return [
+            { label: "mAP", before: 1, after: b.m.mAP },
+            { label: "Cars found, of 8", before: 8, after: b.o.tp, max: 8, whole: true },
+            { label: "False alarms", before: 0, after: b.o.fp, max: 8, bad: true, whole: true },
+          ];
+        },
+        say: () =>
+          S.dups === 0
+            ? "Each car has one box, so there is nothing to penalize."
+            : S.dups === 8
+              ? "Every car is still found, and all 8 extra boxes count as false alarms. The 8th duplicate ranks after the last car, so mAP stays at 0.628 just like with 7 duplicates."
+              : `Every car is still found. The ${S.dups} extra ${S.dups === 1 ? "box counts as a false alarm" : "boxes count as false alarms"} ahead of later cars, so precision falls and mAP falls with it.`,
+        draw: (u) => {
+          const out = [street(W, H, { edge: 40 })];
+          for (let i = 0; i < 8; i++) {
+            const b: Box = { x: 34 + (i % 4) * 180 + (i > 3 ? 14 : 0), y: i > 3 ? 180 : 74, w: 126, h: 56 };
+            const t = clamp(g.v.dups - i, 0, 1);
+            out.push(car(b, i), frame({ x: b.x - 3, y: b.y - 3, w: b.w + 6, h: b.h + 6 }, "tp", u, { fill: 0.1 }));
+            if (t > 0) {
+              const d = 11 * t;
+              out.push(frame({ x: b.x - 3 + d, y: b.y - 3 + d, w: b.w + 6, h: b.h + 6 }, "fp", u, { fill: 0.2, op: t }));
+              out.push(tag(b.x + b.w + 3 + d, b.y + b.h + 3 + d - 1, "extra", "fp", u, { right: b.x + b.w + 3 + d, op: t, px: 11.5 }));
+            }
+          }
+          return out.join("");
+        },
+      },
+
+      small: {
+        intro: "Shift every box by the same number of pixels. A 5 px slip barely changes a wide car's IoU, yet nearly breaks a 16 px sign. mAP@50 misses it, while mAP@50:95 and AP_S show it.",
+        aria: "A car and a small sign, each with a box that has slipped sideways",
+        ctrls: [{ key: "shift", label: "Every box slips right by", min: 0, max: 7, step: 1, show: (v) => `${v} px` }],
+        gauges: () => {
+          const b = at(sGts, sPreds(S.shift));
+          return [
+            { label: "mAP@50", before: 1, after: b.m.ap50 },
+            { label: "mAP@50:95", before: 1, after: b.m.mAP },
+            { label: "AP on small signs", before: 1, after: b.m.byScale.small ?? 0 },
+          ];
+        },
+        say: () => {
+          const c = computeIoU(sGts[0].box, { ...sGts[0].box, x: S.shift }).iou;
+          const s = computeIoU(sGts[4].box, { ...sGts[4].box, x: S.shift }).iou;
+          if (S.shift === 0) return "Every box fits, and every version of the metric is perfect.";
+          if (s >= 0.5) return `The same ${S.shift}-pixel slip leaves the car at an IoU of ${f2(c)} and the sign at ${f2(s)}. Both still pass at 0.50, so mAP@50 stays at 1.000, while the stricter thresholds pick up the problem.`;
+          return `The sign's IoU is now ${f2(s)}, below 0.50, so every sign counts as missed and mAP@50 drops at once. The car is still fine at ${f2(c)}.`;
+        },
+        draw: (u) => {
+          const z = 2.6;
+          const dx = g.v.shift;
+          const c: Box = { x: 40, y: 86, w: 120 * z, h: 60 * z * 0.86 };
+          const zs = 10;
+          const s: Box = { x: 500, y: 82, w: 16 * zs, h: 16 * zs };
+          const ci = computeIoU(sGts[0].box, { ...sGts[0].box, x: dx }).iou;
+          const si = computeIoU(sGts[4].box, { ...sGts[4].box, x: dx }).iou;
+          return [
+            tarmac(),
+            `<rect x="432" width="${W - 432}" height="${H}" fill="var(--st-walk)"/><path d="M432 0V${H}" stroke="var(--st-curb)" stroke-width="3"/>`,
+            `<rect x="446" y="12" width="${W - 460}" height="${H - 24}" rx="8" fill="var(--st-road)"/>`,
+            car(c, 1), sign(s),
+            frame(c, "gt", u, { dash: true }), frame(s, "gt", u, { dash: true }),
+            frame({ ...c, x: c.x + dx * z }, ci >= 0.5 ? "tp" : "fp", u, { fill: 0.16, sw: 3 }),
+            frame({ ...s, x: s.x + dx * zs }, si >= 0.5 ? "tp" : "fp", u, { fill: 0.16, sw: 3 }),
+            tag(c.x + dx * z, c.y - 4 * u, `Car, IoU ${f2(ci)}`, ci >= 0.5 ? "tp" : "fp", u, { px: 13.5 }),
+            tag(s.x, s.y - 4 * u, `Sign, IoU ${f2(si)}`, si >= 0.5 ? "tp" : "fp", u, { px: 13.5, maxX: W - 14 }),
+            text(c.x, H - 16, "120 pixels wide", u, { fill: "#fff", px: 13 }),
+            text(W - 24, H - 20, "16 pixels wide, zoomed in", u, { fill: "#fff", px: 13, anchor: "end" }),
+          ].join("");
+        },
+      },
+
+      rare: {
+        intro: "This scene has 100 cars and 3 signs. Miss the 3 signs and overall recall still looks great at 97.1%, yet mAP drops in half because both classes have equal weight.",
+        bar: () => `Left: 100 cars (all found) · Right: 3 signs (${3 - S.missed} found, 50% of mAP)`,
+        aria: "One hundred cars and three signs",
+        ctrls: [{ key: "missed", label: "Signs the detector misses", min: 0, max: 3, step: 1, show: (v) => `${v} of 3` }],
+        gauges: () => {
+          const b = at(rGts, rPreds(S.missed));
+          return [
+            { label: "Share of all objects found", before: 1, after: b.o.recall },
+            { label: "mAP", before: 1, after: b.m.mAP },
+          ];
+        },
+        say: () => (S.missed === 0 ? "All 103 objects are found." : `The detector finds ${103 - S.missed} of 103 objects, or ${(((103 - S.missed) / 103) * 100).toFixed(1)}%. mAP gives signs the same weight as cars, so it falls to ${f3(at(rGts, rPreds(S.missed)).m.mAP)}.`),
+        draw: (u) => {
+          const out = [tarmac(`<rect x="512" width="${W - 512}" height="${H}" fill="var(--st-walk)"/><path d="M512 0V${H}" stroke="var(--st-curb)" stroke-width="3"/>`)];
+          RARE.forEach((b, i) => out.push(miniCar(b, i * 7 + Math.floor(i / 10) * 2), frame({ x: b.x - 1.5, y: b.y - 1.5, w: b.w + 3, h: b.h + 3 }, "tp", Math.min(u, 1), { sw: 1.4 })));
+          for (let i = 0; i < 3; i++) {
+            const b: Box = { x: 596, y: 24 + i * 90, w: 66, h: 66 };
+            const t = clamp(g.v.missed - (2 - i), 0, 1);
+            out.push(`<rect x="${b.x - 14}" y="${b.y - 8}" width="94" height="82" rx="6" fill="var(--st-road)"/>`, sign({ x: b.x + 4, y: b.y + 4, w: 58, h: 58 }));
+            out.push(frame(b, t > 0.5 ? "fn" : "tp", u, { dash: t > 0.5, fill: t > 0.5 ? 0.25 : 0.12, sw: 3 }));
+            if (t > 0.5) out.push(tag(b.x + b.w + 4, b.y + 44, "missed", "fn", u, { maxX: W - 2, px: 12 }));
+          }
+          return out.join("");
+        },
+      },
+
+      dense: {
+        intro: "The detector found all 140 cars in this lot, but evaluation scripts cap how many boxes they score per class per image. Raise the cap to 140 to see the missing mAP return.",
+        bar: () => {
+          const counted = Math.min(140, S.cap);
+          return `140 cars detected · ${counted} counted${counted < 140 ? ` · ${140 - counted} ignored by cap` : ""}`;
+        },
+        aria: "A car park with 140 cars, all found by the detector",
+        ctrls: [{ key: "cap", label: "Boxes counted per photo", min: 20, max: 160, step: 10, show: (v) => String(v) }],
+        gauges: () => {
+          const b = at(pGts, pPreds, 0, S.cap);
+          return [
+            { label: "Cars the detector found, of 140", before: 140, after: 140, max: 140, whole: true },
+            { label: "Cars the evaluation counted", before: 140, after: b.o.tp, max: 140, whole: true },
+            { label: "mAP", before: 1, after: b.m.mAP },
+          ];
+        },
+        say: () => (S.cap >= 140 ? "The limit is at least 140, so every box is counted." : `The detector found all 140 cars, but the evaluation stops after ${S.cap} boxes. The other ${140 - S.cap} are treated as missed, and mAP drops.${S.cap === 100 ? " 100 is COCO's limit." : ""}`),
+        draw: (u) => {
+          const out = [tarmac()];
+          let lines = "";
+          for (let r = 0; r < 7; r++) for (let c = 0; c <= 20; c++) lines += `M${20 + c * 36} ${19 + r * 38}v28`;
+          out.push(`<path d="${lines}" stroke="var(--st-line)" stroke-width="1.2" opacity=".4"/>`);
+          DENSE.forEach((b, i) => {
+            const on = i < g.v.cap;
+            out.push(miniCar(b, i * 7 + Math.floor(i / 20), on ? 1 : 0.35), frame({ x: b.x - 2, y: b.y - 2, w: b.w + 4, h: b.h + 4 }, on ? "tp" : "fn", Math.min(u, 1.1), { sw: 1.6, dash: !on, op: on ? 1 : 0.8 }));
+          });
+          return out.join("");
+        },
+      },
+    };
+
+    function draw() {
+      svg.innerHTML = cases[trap].draw(unit(svg));
+    }
+
+    function gauges() {
+      const list = cases[trap].gauges();
+      const box = $("gauges");
+      if (box.childElementCount !== list.length || box.dataset.trap !== trap) {
+        box.dataset.trap = trap;
+        box.innerHTML = list.map((q) => `<div class="fm-g"><span class="fm-l">${q.label}</span><span class="fm-n"><s></s><b></b></span><span class="fm-t"><i></i><u></u></span></div>`).join("");
+      }
+      list.forEach((q, i) => {
+        const el = box.children[i];
+        const fmt = (v: number) => (q.whole ? String(v) : f3(v));
+        const same = fmt(q.before) === fmt(q.after);
+        const worse = q.bad ? q.after > q.before : q.after < q.before;
+        const max = q.max ?? 1;
+        el.querySelector("s")!.textContent = same ? "no change" : `was ${fmt(q.before)}`;
+        el.querySelector("b")!.textContent = fmt(q.after);
+        el.className = `fm-g ${same ? "same" : worse ? "worse" : "better"}`;
+        el.querySelector("i")!.style.width = `${(q.after / max) * 100}%`;
+        el.querySelector("u")!.style.left = `${(q.before / max) * 100}%`;
+      });
+    }
+
+    function updateBar() {
+      const bar = $("scene-bar");
+      const text = cases[trap].bar ? cases[trap].bar!() : "";
+      bar.textContent = text;
+      bar.hidden = !text;
+    }
+
+    function update(ms = 300) {
+      gauges();
+      updateBar();
+      $("say").textContent = cases[trap].say();
+      void g.to({ ...S }, ms);
+    }
+
+    function open(t: Trap) {
+      trap = t;
+      const c = cases[t];
+      root.querySelectorAll<HTMLElement>("[data-trap]").forEach((b) => {
+        if (b.getAttribute("role") !== "tab") return;
+        const on = b.dataset.trap === t;
+        b.setAttribute("aria-selected", String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      $("panel").setAttribute("aria-labelledby", `fm-tab-${t}`);
+      svg.setAttribute("aria-label", c.aria);
+      $("intro").textContent = c.intro;
+      updateBar();
+      $("controls").innerHTML = c.ctrls
+        .map((q) => `<label class="fx-range"><span>${q.label}</span><output>${q.show(S[q.key])}</output><input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${S[q.key]}" data-key="${q.key}" style="--fill:${((S[q.key] - q.min) / (q.max - q.min)) * 100}%"></label>`)
+        .join("");
+      c.ctrls.forEach((q) => {
+        const el = $("controls").querySelector<HTMLInputElement>(`[data-key="${q.key}"]`)!;
+        el.addEventListener("input", () => {
+          S[q.key] = Number(el.value);
+          el.style.setProperty("--fill", `${((S[q.key] - q.min) / (q.max - q.min)) * 100}%`);
+          el.previousElementSibling!.textContent = q.show(S[q.key]);
+          update(140);
+        });
+      });
+      gauges();
+      $("say").textContent = c.say();
+      /* Start from the healthy state so the reader sees the problem happen */
+      g.set({ bias: 0, cutoff: S.cutoff, dups: 0, shift: 0, missed: 0, cap: 160 });
+      void g.to({ ...S }, 900);
+    }
+
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    tabs.forEach((b, i) => {
+      b.addEventListener("click", () => open(b.dataset.trap as Trap));
+      b.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        const next = tabs[(i + d + tabs.length) % tabs.length];
+        next.focus();
+        next.click();
+      });
+    });
+    open("calib");
+    onResize(svg, draw);
+  });
+</script>
+
+<style is:global>
+  .fm-tabs { display: flex; flex-wrap: wrap; gap: 0.2rem; padding: 0.6rem clamp(0.5rem, 2vw, 1.1rem); }
+  .fm-intro {
+    margin: 0;
+    padding: 0 clamp(0.9rem, 2.4vw, 1.5rem) 0.75rem;
+    font-size: 0.88rem;
+    line-height: 1.48;
+    color: var(--body);
+    max-width: 48rem;
+    text-wrap: pretty;
+  }
+  .fm-scene-bar {
+    margin: 0;
+    padding: 0.5rem clamp(0.9rem, 2.4vw, 1.5rem) 0;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .fm-ctrl { gap: 0.8rem 2.4rem; margin-bottom: 1.1rem; }
+  .fm-gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.1rem 2.4rem; margin-bottom: 1.1rem; }
+  .fm-g { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.6rem; align-content: start; }
+  .fm-l { grid-column: 1 / -1; color: var(--body); }
+  .fm-n { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; flex-direction: row-reverse; font-variant-numeric: lining-nums tabular-nums; }
+  .fm-n b { font-size: 1.65rem; font-weight: 500; letter-spacing: -0.025em; color: var(--ink); line-height: 1.25; margin-right: auto; }
+  .fm-n s { text-decoration: none; color: var(--muted); font-size: 0.88rem; }
+  .fm-t { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 5px; background: var(--rule); }
+  .fm-t i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--muted); transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s; }
+  .fm-t u { position: absolute; top: -4px; height: 18px; width: 2px; margin-left: -1px; background: var(--ink); }
+  .fm-g.worse b { color: var(--det-fp-ink); }
+  .fm-g.worse i { background: var(--det-fp); }
+  .fm-g.better i { background: var(--det-tp); }
+</style>

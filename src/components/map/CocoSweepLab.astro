@@ -1,0 +1,222 @@
+<div class="fx" data-lab="coco">
+  <div class="cc-pair">
+    <div>
+      <div class="cc-head"><b>Loose boxes</b><span data-role="n-loose"></span></div>
+      <svg viewBox="0 0 540 270" data-role="loose" role="img" aria-label="Detector with loose boxes at the chosen threshold"></svg>
+    </div>
+    <div>
+      <div class="cc-head"><b>Snug boxes</b><span data-role="n-tight"></span></div>
+      <svg viewBox="0 0 540 270" data-role="tight" role="img" aria-label="Detector with snug boxes at the chosen threshold"></svg>
+    </div>
+  </div>
+  <div class="fx-pad">
+    <div class="fx-bar cc-ctrl">
+      <label class="fx-range">
+        <span>IoU threshold for a match</span>
+        <output data-role="tau"></output>
+        <input type="range" min="0" max="9" step="1" value="0" data-role="slider" />
+      </label>
+      <button type="button" class="fx-go" data-role="play">Raise the threshold</button>
+    </div>
+    <p class="fx-say" data-role="say" aria-live="polite"></p>
+    <div class="cc-scores">
+      <div><i class="cc-key loose"></i><span class="fx-big" data-role="m-loose"></span><span class="fx-k">mAP@50:95, loose boxes</span></div>
+      <div><i class="cc-key tight"></i><span class="fx-big" data-role="m-tight"></span><span class="fx-k">mAP@50:95, snug boxes</span></div>
+    </div>
+    <svg viewBox="0 0 900 270" data-role="chart" class="cc-chart" role="img" aria-label="AP at each of the ten thresholds for both detectors, with their averages"></svg>
+  </div>
+</div>
+
+<script>
+  import { COCO_THRESHOLDS, computeCocoMAP, computeIoU, type GTBox, type PredBox } from "../../lib/map-math";
+  import { Glide, clamp, fitChart, f2, f3, frame, onResize, street, svgPoint, tag, text, thing, unit } from "../../lib/figkit";
+
+  document.querySelectorAll<HTMLElement>('[data-lab="coco"]').forEach((root) => {
+    const $ = <T extends Element = HTMLElement>(r: string) => root.querySelector<T>(`[data-role="${r}"]`)!;
+    const GTS: GTBox[] = [
+      { id: "C1", cls: "car", box: { x: 20, y: 54, w: 122, h: 58 }, areaPx: 14000 },
+      { id: "C2", cls: "car", box: { x: 214, y: 54, w: 122, h: 58 }, areaPx: 14000 },
+      { id: "C3", cls: "car", box: { x: 84, y: 158, w: 36, h: 20 }, areaPx: 720 },
+      { id: "B1", cls: "cyclist", box: { x: 204, y: 194, w: 58, h: 36 }, areaPx: 3200 },
+      { id: "B2", cls: "cyclist", box: { x: 318, y: 158, w: 80, h: 46 }, areaPx: 10000 },
+      { id: "S1", cls: "sign", box: { x: 472, y: 46, w: 26, h: 26 }, areaPx: 676 },
+      { id: "S2", cls: "sign", box: { x: 472, y: 122, w: 26, h: 26 }, areaPx: 676 },
+      { id: "S3", cls: "sign", box: { x: 466, y: 192, w: 38, h: 38 }, areaPx: 1600 },
+    ];
+    const OFF = {
+      loose: [[14, 4, 8, 6], [-16, 5, 10, 6], [5, -2, 3, 2], [8, 4, 6, 4], [-10, -5, 8, 6], [4, 2, 2, 2], [-4, 2, 2, 2], [6, -3, 4, 4]],
+      tight: [[2, 1, 2, 0], [-3, 1, 2, 1], [1, -1, 0, 0], [1, 1, 1, 0], [-2, -1, 1, 1], [1, 0, 0, 0], [-1, 1, 0, 0], [1, -1, 0, 0]],
+    };
+    const SCORE = [0.95, 0.91, 0.87, 0.82, 0.78, 0.74, 0.69, 0.61];
+    const KEYS = ["loose", "tight"] as const;
+    type Key = (typeof KEYS)[number];
+    const make = (k: Key) => {
+      const preds: PredBox[] = GTS.map((gt, i) => {
+        const [x, y, w, h] = OFF[k][i];
+        return { id: `P${gt.id}`, cls: gt.cls, score: SCORE[i], areaPx: gt.areaPx, box: { x: gt.box.x + x, y: gt.box.y + y, w: gt.box.w + w, h: gt.box.h + h } };
+      });
+      return { preds, iou: preds.map((p, i) => computeIoU(p.box, GTS[i].box).iou), rep: computeCocoMAP(GTS, preds) };
+    };
+    const D: Record<Key, ReturnType<typeof make>> = { loose: make("loose"), tight: make("tight") };
+    const passes = (k: Key, i: number, tau: number) => D[k].iou[i] >= tau - 1e-12;
+    const NAME = { car: "car", cyclist: "cyclist", sign: "sign" };
+
+    let i = 0;
+    const g = new Glide({ i: 0 }, () => draw());
+    const svgs = { loose: $<SVGSVGElement>("loose"), tight: $<SVGSVGElement>("tight") };
+    for (const k of KEYS) {
+      svgs[k].innerHTML = `<g>${street(540, 270, { edge: 26, crosswalk: 412 })}${GTS.map((gt, n) => thing(gt.cls, gt.box, n)).join("")}</g><g></g>`;
+    }
+    const chart = $<SVGSVGElement>("chart");
+    const L = 34;
+    let size = { w: 900, h: 280 };
+    let col = 85;
+    let right = 892;
+    const Y = (v: number) => 24 + (1 - v) * (size.h - 24 - 50);
+
+    function draw() {
+      const tau = 0.5 + g.v.i * 0.05;
+      for (const k of KEYS) {
+        const u = unit(svgs[k]);
+        svgs[k].lastElementChild!.innerHTML = D[k].preds
+          .map((p, n) => {
+            /* A box fades from passing to failing as the threshold slides past its IoU */
+            const t = clamp((D[k].iou[n] - tau) / 0.02 + 0.5, 0, 1);
+            const ok = t >= 0.5;
+            const near = ok && D[k].iou[n] - tau < 0.05;
+            const label = !ok && f2(D[k].iou[n]) === f2(tau) ? D[k].iou[n].toFixed(3) : f2(D[k].iou[n]);
+            return (
+              frame(GTS[n].box, "gt", u, { dash: true, sw: 1.4, op: 0.75 }) +
+              frame(p.box, ok ? "tp" : "fp", u, { fill: ok ? 0.16 : 0.1, op: ok ? 1 : 0.62, sw: near ? 3.5 : 2.5 }) +
+              tag(p.box.x, p.box.y - 2 * u, label, ok ? "tp" : "fp", u, { px: 11.5, maxX: 540, op: ok ? 1 : 0.75 })
+            );
+          })
+          .join("");
+      }
+      const u = unit(chart);
+      const out: string[] = [];
+      for (const v of [0, 0.5, 1]) out.push(`<path d="M${L} ${Y(v)}H${right}" stroke="var(--rule)"/>`, text(L - 8 * u, Y(v) + 4 * u, v.toFixed(1), u, { anchor: "end", px: 12 }));
+      out.push(`<rect x="${L + g.v.i * col}" y="${Y(1) - 14}" width="${col}" height="${Y(0) - Y(1) + 14}" rx="6" fill="var(--rule)" opacity=".75"/>`);
+      COCO_THRESHOLDS.forEach((t, n) => {
+        const x = L + n * col;
+        const on = Math.round(g.v.i) === n;
+        const past = n <= Math.round(g.v.i);
+        KEYS.forEach((k, j) => {
+          const v = D[k].rep.apByThreshold[n].map;
+          const bw = col * 0.36;
+          const bx = x + col * 0.13 + j * (bw + col * 0.02);
+          out.push(`<rect x="${bx}" y="${Y(v)}" width="${bw}" height="${Math.max(0, Y(0) - Y(v))}" rx="2" fill="var(--cc-${k})" opacity="${past ? 1 : 0.38}"/>`);
+          if (on && col / u > 58) out.push(text(bx + bw / 2, Y(v) - 5 * u, f2(v), u, { anchor: "middle", px: 11.5, fill: "var(--ink)", weight: 600 }));
+        });
+        if (col / u > 38 || n % 2 === 0 || on) out.push(text(x + col / 2, Y(0) + 18 * u, f2(t), u, { anchor: "middle", px: 12, fill: on ? "var(--ink)" : "var(--muted)", weight: on ? 700 : 400 }));
+      });
+      out.push(`<path d="M${L} ${Y(0)}H${right}" stroke="var(--line)"/>`);
+      KEYS.forEach((k) => {
+        const m = D[k].rep.mAP;
+        out.push(`<path d="M${L} ${Y(m)}H${right}" stroke="var(--cc-${k}-ink)" stroke-width="${2 * u}" stroke-dasharray="${7 * u} ${5 * u}"/>`);
+        const w = 86 * u;
+        out.push(`<rect x="${right - w}" y="${Y(m) - 24 * u}" width="${w}" height="${20 * u}" rx="${3 * u}" fill="var(--surface)" opacity=".92"/>`, text(right - 5 * u, Y(m) - 9.5 * u, `mean ${f3(m)}`, u, { anchor: "end", px: 12.5, fill: `var(--cc-${k}-ink)`, weight: 600 }));
+      });
+      out.push(text(L + (right - L) / 2, size.h - 5, "IoU threshold", u, { anchor: "middle", px: 13, fill: "var(--body)" }));
+      chart.innerHTML = out.join("");
+    }
+
+    function words() {
+      const tau = COCO_THRESHOLDS[i];
+      $("tau").textContent = f2(tau);
+      const s = $<HTMLInputElement>("slider");
+      s.value = String(i);
+      s.setAttribute("aria-valuetext", `IoU threshold ${f2(tau)}`);
+      s.style.setProperty("--fill", `${(i / 9) * 100}%`);
+      const n = Object.fromEntries(KEYS.map((k) => [k, GTS.filter((_, q) => passes(k, q, tau)).length])) as Record<Key, number>;
+      for (const k of KEYS) {
+        $(`n-${k}`).textContent = `${n[k]} of 8 match`;
+        $(`m-${k}`).textContent = f3(D[k].rep.mAP);
+      }
+      const lost = i ? KEYS.flatMap((k) => GTS.filter((_, q) => passes(k, q, COCO_THRESHOLDS[i - 1]) && !passes(k, q, tau)).map((gt) => ({ k, c: NAME[gt.cls] }))) : [];
+      const part = (k: Key) => lost.filter((l) => l.k === k).length;
+      $("say").textContent =
+        i === 0 ? "At 0.50, both detectors match all eight objects and have a perfect AP. On this threshold alone, they look equally good."
+        : i === 9 ? "At 0.95, no box is close enough, not even from the snug detector. The mean over all ten thresholds is what separates the two."
+        : lost.length ? `Going from ${f2(COCO_THRESHOLDS[i - 1])} to ${f2(tau)}, ${[part("loose") ? `the loose detector loses ${part("loose")}` : "", part("tight") ? `the snug detector loses ${part("tight")}` : ""].filter(Boolean).join(" and ")} more ${lost.length === 1 ? "match" : "matches"}.`
+        : n.loose === 0 ? `The loose detector has nothing left. The snug one still matches ${n.tight} of 8.`
+        : "No box fails at this step.";
+    }
+
+    let run = 0;
+    async function goto(n: number, ms = 350) {
+      i = n;
+      words();
+      await g.to({ i: n }, ms);
+    }
+    const stop = () => {
+      run++;
+      $("play").textContent = "Raise the threshold";
+    };
+    $("play").addEventListener("click", async () => {
+      if ($("play").textContent === "Stop") return stop();
+      const mine = ++run;
+      $("play").textContent = "Stop";
+      await goto(0, i ? 500 : 0);
+      for (let n = 1; n < 10; n++) {
+        await new Promise((r) => setTimeout(r, 650));
+        if (mine !== run) return;
+        await goto(n, 500);
+        if (mine !== run) return;
+      }
+      stop();
+    });
+    $("slider").addEventListener("input", (e) => {
+      stop();
+      void goto(Number((e.target as HTMLInputElement).value), 220);
+    });
+    let drag = false;
+    const pick = (e: PointerEvent) => {
+      const n = clamp(Math.floor((svgPoint(chart, e).x - L) / col), 0, 9);
+      if (n !== i) {
+        stop();
+        void goto(n, 220);
+      }
+    };
+    chart.addEventListener("pointerdown", (e) => {
+      drag = true;
+      chart.setPointerCapture(e.pointerId);
+      pick(e);
+    });
+    chart.addEventListener("pointermove", (e) => drag && pick(e));
+    const end = () => (drag = false);
+    chart.addEventListener("pointerup", end);
+    chart.addEventListener("pointercancel", end);
+
+    words();
+    onResize(chart, () => {
+      size = fitChart(chart, 0.31, 0.74);
+      right = size.w - 4;
+      col = (right - L) / 10;
+      draw();
+    });
+  });
+</script>
+
+<style is:global>
+  [data-lab="coco"] { --cc-loose: #d9a441; --cc-tight: var(--det-env); --cc-loose-ink: #8a5f0c; --cc-tight-ink: var(--det-env); }
+  [data-theme="dark"] [data-lab="coco"] { --cc-loose-ink: #e5b75c; }
+  .cc-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+  .cc-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0.75rem 1rem 0.6rem; }
+  .cc-head b { color: var(--ink); font-weight: 600; }
+  .cc-head span { font-variant-numeric: lining-nums tabular-nums; }
+  .cc-ctrl { gap: 0.6rem 2rem; margin-bottom: 0.9rem; }
+  .cc-ctrl .fx-go { min-width: 11.4rem; }
+  .cc-scores { display: flex; flex-wrap: wrap; gap: 0.6rem 2.6rem; margin: 0.6rem 0 0.9rem; }
+  .cc-scores > div { display: grid; grid-template-columns: auto auto; column-gap: 0.6rem; align-items: center; }
+  .cc-scores .fx-k { grid-column: 2; }
+  .cc-key { width: 0.8rem; height: 2.2rem; border-radius: 3px; }
+  .cc-key.loose { background: var(--cc-loose); }
+  .cc-key.tight { background: var(--cc-tight); }
+  .cc-chart { cursor: ew-resize; touch-action: pan-y; }
+  @media (max-width: 44rem) {
+    .cc-pair { grid-template-columns: minmax(0, 1fr); }
+    .cc-scores { justify-content: space-between; gap: 0.6rem 1rem; }
+    .cc-scores .fx-big { font-size: 1.9rem; }
+  }
+</style>

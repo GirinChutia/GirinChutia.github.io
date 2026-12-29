@@ -1,0 +1,19 @@
+---
+interface Props {
+  title: string;
+  prompt?: string;
+  caption?: string;
+  id?: string;
+  wide?: boolean;
+}
+const { title, prompt, caption, id, wide = true } = Astro.props;
+---
+
+<figure class:list={["essay-fig", { narrow: !wide }]} id={id}>
+  <p class="fig-title">{title}</p>
+  {prompt && <p class="fig-prompt">{prompt}</p>}
+  <div class="fig-stage">
+    <slot />
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

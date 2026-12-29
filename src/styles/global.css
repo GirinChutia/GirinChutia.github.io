@@ -22,6 +22,19 @@
   --link-hover: #0f766e;
   --mark: #0f766e;
   --surface: #f7f5f0;
+  --det-tp: #0f766e;
+  --det-tp-ink: #0b5c56;
+  --det-tp-fill: rgba(15, 118, 110, 0.14);
+  --det-fp: #c84b31;
+  --det-fp-ink: #9e331e;
+  --det-fp-fill: rgba(200, 75, 49, 0.13);
+  --det-fn: #b45309;
+  --det-fn-ink: #8a3e06;
+  --det-fn-fill: rgba(180, 83, 9, 0.13);
+  --det-gt: #334155;
+  --det-gt-fill: rgba(51, 65, 85, 0.08);
+  --det-union: rgba(52, 58, 64, 0.07);
+  --det-env: #2563eb;
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -35,6 +48,19 @@
   --link-hover: #3cc4b2;
   --mark: #3cc4b2;
   --surface: #18181b;
+  --det-tp: #3cc4b2;
+  --det-tp-ink: #3cc4b2;
+  --det-tp-fill: rgba(60, 196, 178, 0.16);
+  --det-fp: #f07167;
+  --det-fp-ink: #f07167;
+  --det-fp-fill: rgba(240, 113, 103, 0.16);
+  --det-fn: #f59e0b;
+  --det-fn-ink: #f59e0b;
+  --det-fn-fill: rgba(245, 158, 11, 0.16);
+  --det-gt: #cbd5e1;
+  --det-gt-fill: rgba(203, 213, 225, 0.1);
+  --det-union: rgba(222, 226, 230, 0.16);
+  --det-env: #60a5fa;
   color-scheme: dark;
 }
 
@@ -203,4 +229,13 @@ main { display: block; flex: 1 0 auto; }
   /* No wordmark on the homepage: links and toggle share the one row. */
   .home .nav { width: 100%; }
   .home .theme-btn { position: static; margin: 0 0 0 auto; }
+}
+
+@media (pointer: coarse) {
+  .theme-btn { min-width: 40px; min-height: 40px; padding: 0.5rem; margin: -0.35rem; }
+}
+
+@media (max-width: 480px) and (pointer: coarse) {
+  .theme-btn { top: 0.9rem; margin: 0; }
+  .home .theme-btn { margin: 0 0 0 auto; }
 }

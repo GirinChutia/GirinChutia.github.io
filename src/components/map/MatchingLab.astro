@@ -1,0 +1,387 @@
+<div class="fx" data-lab="matching">
+  <svg viewBox="0 0 640 270" data-role="scene" role="img" aria-label="A street with four real objects and six predicted boxes. The boxes can be dragged."></svg>
+
+  <div class="mt-line">
+    <div class="mt-ends fx-k" aria-hidden="true"><span>Most confident</span><span>Least confident</span></div>
+    <div class="mt-cards" data-role="cards"></div>
+  </div>
+
+  <div class="fx-pad mt-foot">
+    <p class="fx-say" data-role="say" aria-live="polite"></p>
+    <div class="mt-tally">
+      <div><span class="fx-big is-tp" data-role="tp">0</span><span class="fx-k">correct (TP)</span></div>
+      <div><span class="fx-big is-fp" data-role="fp">0</span><span class="fx-k">false alarms (FP)</span></div>
+      <div><span class="fx-big is-fn" data-role="fn">0</span><span class="fx-k" data-role="fn-k">not found yet</span></div>
+    </div>
+    <div class="fx-bar mt-ctrl">
+      <button type="button" class="fx-go" data-role="next"></button>
+      <button type="button" class="fx-opt" data-role="skip">Skip to the result</button>
+      <div class="fx-set push" role="group" aria-label="Scene">
+        <button type="button" class="fx-opt" data-scene="steal">Two boxes, one car</button>
+        <button type="button" class="fx-opt" data-scene="wrong">Wrong label</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { computeIoU, greedyMatch, type Box, type GTBox, type MatchDecision, type MatchResult, type PredBox } from "../../lib/map-math";
+  import { Glide, clamp, f2, frame, onResize, street, svgPoint, tag, thing, toneVar, unit, type Tone } from "../../lib/figkit";
+
+  document.querySelectorAll<HTMLElement>('[data-lab="matching"]').forEach((root) => {
+    const $ = <T extends Element = HTMLElement>(r: string) => root.querySelector<T>(`[data-role="${r}"]`)!;
+    const svg = $<SVGSVGElement>("scene");
+    const cardsEl = $("cards");
+    const W = 640;
+    const H = 270;
+    const DY = 10;
+    const T = 0.5;
+    const DONE = 7; // steps 1 to 6 look at one box each, 7 shows everything
+
+    const SLOTS = [0.92, 0.88, 0.81, 0.72, 0.56, 0.49]; // a card's place in line decides its score
+    const BOXES: Record<string, Box> = {
+      A: { x: 80, y: 54, w: 120, h: 54 },
+      B: { x: 50, y: 56, w: 116, h: 50 },
+      C: { x: 268, y: 52, w: 118, h: 54 },
+      D: { x: 162, y: 150, w: 118, h: 52 },
+      E: { x: 488, y: 50, w: 96, h: 48 },
+      F: { x: 396, y: 150, w: 118, h: 52 },
+    };
+    const IDS = Object.keys(BOXES);
+    const down = (b: Box): Box => ({ ...b, y: b.y + DY });
+
+    let scene: "steal" | "wrong" = "steal";
+    let gts: GTBox[] = [];
+    let boxes: Record<string, Box> = {};
+    let order: string[] = [];
+    let step = 0;
+    let res: MatchResult;
+    let note: string | null = null;
+    const g = new Glide({ t: 1, all: 1 }, () => draw());
+
+    svg.innerHTML = `<g></g><g></g><g></g>`;
+    const [bg, live, hit] = Array.from(svg.children) as SVGGElement[];
+    const hits = new Map<string, SVGRectElement>();
+    for (const id of IDS) {
+      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      r.setAttribute("fill", "transparent");
+      r.setAttribute("style", "cursor:grab;touch-action:none");
+      r.dataset.id = id;
+      hit.append(r);
+      hits.set(id, r);
+    }
+
+    const cards = new Map<string, HTMLButtonElement>();
+    for (const id of IDS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mt-card";
+      b.innerHTML = `<b>${id}</b><span class="mt-score"></span><i class="mt-bar"></i><span class="mt-res"></span>`;
+      cardsEl.append(b);
+      cards.set(id, b);
+    }
+
+    const name = (gt: GTBox) => `${gt.cls === "car" ? "Car" : "Cyclist"} ${gt.id.slice(1)}`;
+    const dec = (id: string) => res.decisions.find((d) => d.pred.id === id)!;
+    const preds = (): PredBox[] => order.map((id, i) => ({ id, cls: "car", score: SLOTS[i], box: boxes[id] }));
+
+    function best(id: string, same: boolean): { gt: GTBox; iou: number } | null {
+      let out: { gt: GTBox; iou: number } | null = null;
+      for (const gt of gts) {
+        if ((gt.cls === "car") !== same) continue;
+        const { iou } = computeIoU(boxes[id], gt.box);
+        if (iou > 0 && (!out || iou > out.iou)) out = { gt, iou };
+      }
+      return out;
+    }
+
+    /** The object this box was judged against, for drawing the link. */
+    function target(d: MatchDecision): { gt: GTBox; iou: number } | null {
+      if (d.isTP) {
+        const gt = gts.find((x) => x.id === d.matchedGTId)!;
+        return { gt, iou: computeIoU(d.pred.box, gt.box).iou };
+      }
+      return best(d.pred.id, d.fpReason !== "wrong_class");
+    }
+
+    function short(d: MatchDecision): string {
+      if (d.isTP) return "Correct";
+      return { duplicate: "Repeat", wrong_class: "Wrong label", low_iou: "Too loose", background: "Empty road" }[d.fpReason!];
+    }
+
+    function explain(d: MatchDecision): string {
+      const id = d.pred.id;
+      const t = target(d);
+      if (d.isTP) return `Box ${id} has an IoU of ${f2(t!.iou)} with ${name(t!.gt)}, and no other box has matched that car yet. It counts as correct.`;
+      if (d.fpReason === "duplicate") {
+        const owner = res.decisions.find((o) => o.matchedGTId === t!.gt.id)!.pred.id;
+        return `Box ${id} has an IoU of ${f2(t!.iou)} with ${name(t!.gt)}, but box ${owner} was more confident and has already matched it. Box ${id} is a duplicate, so it's a false alarm.`;
+      }
+      if (d.fpReason === "wrong_class") {
+        const fit = t!.iou >= 0.85 ? `fits ${name(t!.gt)} almost perfectly, with an IoU of ${f2(t!.iou)}` : `overlaps ${name(t!.gt)} with an IoU of ${f2(t!.iou)}`;
+        return `Box ${id} ${fit}, but its label says car. It's a false alarm, and the cyclist is still not found.`;
+      }
+      if (d.fpReason === "low_iou") {
+        const shown = f2(t!.iou) === "0.50" ? t!.iou.toFixed(3) : f2(t!.iou);
+        return `Box ${id} has an IoU of only ${shown} with ${name(t!.gt)}, which is below 0.50. It's a false alarm.`;
+      }
+      const other = best(id, false);
+      if (other) {
+        const shown = f2(other.iou) === "0.50" ? other.iou.toFixed(3) : f2(other.iou);
+        return `Box ${id} overlaps ${name(other.gt)} with an IoU of ${shown}, which is below 0.50 and has the wrong label. It's a false alarm.`;
+      }
+      return `Box ${id} is on empty road. There is nothing to match, so it's a false alarm.`;
+    }
+
+    function result(): string {
+      const miss = res.missedGTs.map(name).join(" and ");
+      const s = `${res.tp} of the 6 boxes ${res.tp === 1 ? "is" : "are"} correct.`;
+      return miss ? `${s} ${miss} ${res.fn === 1 ? "was" : "were"} never matched, so ${res.fn === 1 ? "it counts" : "they count"} as missed.` : `${s} Every object was found.`;
+    }
+
+    const mid = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
+    function draw() {
+      const u = unit(svg);
+      const focus = step >= 1 && step <= 6 ? order[step - 1] : null;
+      const { t, all } = g.v;
+      const judged = (id: string) => {
+        const i = order.indexOf(id) + 1;
+        return step === DONE || i < step || (i === step && t > 0.6);
+      };
+      const owned = new Set(res.decisions.filter((d) => d.isTP && judged(d.pred.id)).map((d) => d.matchedGTId!));
+      const out: string[] = [];
+
+      for (const gt of gts) {
+        const got = owned.has(gt.id);
+        const missed = step === DONE && !got;
+        const tone: Tone = got ? "tp" : missed ? "fn" : "gt";
+        const near = focus && target(dec(focus))?.gt.id === gt.id;
+        const op = focus && !near ? 0.45 : 1;
+        out.push(frame(down(gt.box), tone, u, { dash: true, op, fill: missed ? 0.18 : 0 }));
+        out.push(tag(gt.box.x + gt.box.w, gt.box.y + gt.box.h + DY + 3 * u, missed ? `${name(gt)}, missed` : name(gt), tone, u, { below: true, right: gt.box.x + gt.box.w + (missed ? 10 : 0), op }));
+      }
+      const seq = [...order].reverse().filter((id) => id !== focus);
+      if (focus) seq.push(focus);
+      for (const id of seq) {
+        const d = dec(id);
+        const tone: Tone = judged(id) ? (d.isTP ? "tp" : "fp") : "wait";
+        const on = id === focus;
+        const op = focus && !on ? 0.28 : lerpAll(all);
+        const b = down(boxes[id]);
+        out.push(frame(b, tone, u, { op, fill: on ? 0.12 : tone === "wait" ? 0 : 0.12, sw: on ? 3.5 : 2.5 }));
+        out.push(tag(b.x, b.y - 3 * u, id, tone, u, { op, maxX: W, px: on ? 14 : 12.5 }));
+      }
+      if (focus) {
+        const d = dec(focus);
+        const tg = target(d);
+        if (tg) {
+          const a = mid(down(boxes[focus]));
+          const z = mid(down(tg.gt.box));
+          const k = clamp(t / 0.5, 0, 1);
+          const tone: Tone = t > 0.6 ? (d.isTP ? "tp" : "fp") : "wait";
+          const ix = computeIoU(down(boxes[focus]), down(tg.gt.box)).interBox;
+          if (ix) out.push(`<rect x="${ix.x}" y="${ix.y}" width="${ix.w * k}" height="${ix.h}" fill="${toneVar(tone)}" fill-opacity=".3"/>`);
+          const label = `IoU ${f2(tg.iou * k)}`;
+          out.push(tag((a.x + z.x) / 2 - 46 * u, (a.y + z.y) / 2 + 10 * u, label, tone, u, { px: 13.5 }));
+        }
+      }
+      live.innerHTML = out.join("");
+      for (const [id, r] of hits) {
+        const b = down(boxes[id]);
+        r.setAttribute("x", String(b.x));
+        r.setAttribute("y", String(b.y));
+        r.setAttribute("width", String(b.w));
+        r.setAttribute("height", String(b.h));
+      }
+
+      const tp = res.decisions.filter((d) => d.isTP && judged(d.pred.id)).length;
+      const fp = res.decisions.filter((d) => !d.isTP && judged(d.pred.id)).length;
+      $("tp").textContent = String(tp);
+      $("fp").textContent = String(fp);
+      $("fn").textContent = String(gts.length - tp);
+      $("fn-k").textContent = step === DONE ? "missed (FN)" : "not found yet";
+      for (const [id, c] of cards) {
+        const j = judged(id);
+        const d = dec(id);
+        c.classList.toggle("tp", j && d.isTP);
+        c.classList.toggle("fp", j && !d.isTP);
+        c.classList.toggle("on", id === focus);
+        c.querySelector(".mt-res")!.textContent = j ? short(d) : "";
+      }
+    }
+    const lerpAll = (a: number) => 0.3 + 0.7 * a;
+
+    function sync() {
+      res = greedyMatch(gts, preds(), T);
+      const dragging = Array.from(cards.values()).some((c) => c.classList.contains("drag"));
+      const active = document.activeElement;
+      order.forEach((id, i) => {
+        const c = cards.get(id)!;
+        if (!dragging) {
+          c.style.transform = `translateX(${i * 100}%)`;
+          cardsEl.appendChild(c);
+        } else if (!c.classList.contains("drag")) {
+          c.style.transform = `translateX(${i * 100}%)`;
+        }
+        c.querySelector(".mt-score")!.textContent = f2(SLOTS[i]);
+        c.querySelector<HTMLElement>(".mt-bar")!.style.width = `${SLOTS[i] * 100}%`;
+        c.setAttribute("aria-label", `Box ${id}, confidence ${f2(SLOTS[i])}, place ${i + 1} of 6. Left and right arrows change its place.`);
+      });
+      if (!dragging && active instanceof HTMLElement && cardsEl.contains(active)) active.focus({ preventScroll: true });
+      $("next").textContent = step < 6 ? `Check box ${order[step]}` : step === 6 ? "Show the result" : "Start again";
+      $("skip").hidden = step >= 6;
+      $("say").textContent =
+        note ??
+        (step === 0
+          ? "Six boxes are waiting in line, sorted by confidence. The most confident box, C, is checked first."
+          : step === DONE ? result() : explain(dec(order[step - 1])));
+      root.querySelectorAll<HTMLElement>("[data-scene]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scene === scene)));
+    }
+
+    function go(n: number) {
+      note = null;
+      step = n;
+      sync();
+      g.set({ t: 0, all: 0 });
+      void g.to({ t: 1, all: 1 }, n >= 1 && n <= 6 ? 900 : 400, n >= 1 && n <= 6);
+    }
+
+    function load(s: typeof scene, at = 0) {
+      scene = s;
+      boxes = structuredClone(BOXES);
+      order = ["C", "A", "D", "B", "E", "F"];
+      gts = [
+        { id: "G1", cls: "car", box: { x: 48, y: 54, w: 120, h: 54 } },
+        { id: "G2", cls: "car", box: { x: 266, y: 54, w: 120, h: 54 } },
+        { id: "G3", cls: "car", box: { x: 160, y: 148, w: 120, h: 54 } },
+        { id: "G4", cls: "car", box: { x: 454, y: 148, w: 120, h: 54 } },
+      ];
+      if (s === "wrong") {
+        gts[1] = { id: "G2", cls: "cyclist", box: { x: 286, y: 56, w: 80, h: 48 } };
+        boxes.C = { x: 287, y: 56, w: 78, h: 47 };
+      }
+      bg.innerHTML = street(W, H, { edge: 36 }) + gts.map((gt, i) => thing(gt.cls, down(gt.box), i)).join("");
+      go(at);
+    }
+
+    /* Moving a card changes which box is checked first. */
+    function moved(id: string) {
+      step = DONE;
+      note = null;
+      res = greedyMatch(gts, preds(), T);
+      note = `${explain(dec(id))} Overall, ${res.tp} of the 6 boxes ${res.tp === 1 ? "is" : "are"} correct.`;
+      sync();
+      g.set({ t: 1, all: 1 });
+    }
+    function shift(id: string, to: number) {
+      const from = order.indexOf(id);
+      if (to === from || to < 0 || to > 5) return false;
+      order.splice(from, 1);
+      order.splice(to, 0, id);
+      return true;
+    }
+    for (const [id, c] of cards) {
+      let start: { x: number; i: number } | null = null;
+      let didMove = false;
+      c.addEventListener("pointerdown", (e) => {
+        start = { x: e.clientX, i: order.indexOf(id) };
+        didMove = false;
+        c.setPointerCapture(e.pointerId);
+      });
+      c.addEventListener("pointermove", (e) => {
+        if (!start) return;
+        const dx = e.clientX - start.x;
+        if (!didMove && Math.abs(dx) < 6) return;
+        didMove = true;
+        c.classList.add("drag");
+        const w = c.offsetWidth;
+        const x = clamp(start.i * w + dx, 0, 5 * w);
+        c.style.transform = `translateX(${x}px)`;
+        if (shift(id, Math.round(x / w))) moved(id);
+      });
+      const up = () => {
+        start = null;
+        c.classList.remove("drag");
+        if (didMove) moved(id);
+      };
+      c.addEventListener("pointerup", up);
+      c.addEventListener("pointercancel", up);
+      c.addEventListener("click", () => {
+        if (!didMove) go(order.indexOf(id) + 1);
+        didMove = false;
+      });
+      c.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        if (shift(id, order.indexOf(id) + d)) moved(id);
+      });
+    }
+
+    let drag: { id: string; x: number; y: number; from: Box } | null = null;
+    hit.addEventListener("pointerdown", (e) => {
+      const id = (e.target as SVGElement).dataset.id;
+      if (!id) return;
+      const p = svgPoint(svg, e);
+      drag = { id, x: p.x, y: p.y, from: { ...boxes[id] } };
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const p = svgPoint(svg, e);
+      const f = drag.from;
+      boxes[drag.id] = { ...f, x: clamp(f.x + p.x - drag.x, 0, W - f.w), y: clamp(f.y + p.y - drag.y, -DY, H - DY - f.h) };
+      moved(drag.id);
+    });
+    const end = () => (drag = null);
+    svg.addEventListener("pointerup", end);
+    svg.addEventListener("pointercancel", end);
+
+    $("next").addEventListener("click", () => (step === DONE ? load(scene) : go(step + 1)));
+    $("skip").addEventListener("click", () => go(DONE));
+    root.querySelectorAll<HTMLElement>("[data-scene]").forEach((b) => b.addEventListener("click", () => load(b.dataset.scene as typeof scene, b.dataset.scene === "wrong" ? 1 : 0)));
+
+    load("steal");
+    onResize(svg, draw);
+  });
+</script>
+
+<style is:global>
+  .mt-line { padding: 0.9rem clamp(0.6rem, 2.4vw, 1.5rem) 0; }
+  .mt-ends { display: flex; justify-content: space-between; padding: 0 0.3rem 0.35rem; }
+  .mt-cards { position: relative; height: 5.6rem; }
+  .mt-card {
+    appearance: none; position: absolute; top: 0; left: 0; width: calc(100% / 6); height: 100%;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.12rem;
+    font: inherit; text-align: left; color: var(--ink); padding: 0.55rem 0.7rem;
+    background: var(--bg); background-clip: padding-box; border: 3px solid transparent; border-radius: 11px;
+    cursor: grab; touch-action: pan-y; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s;
+  }
+  .mt-card.drag { cursor: grabbing; transition: none; z-index: 2; }
+  .mt-card b { font-size: 1.15rem; line-height: 1.1; }
+  .mt-card:focus-visible { outline: 2px solid var(--mark); outline-offset: -3px; }
+  .mt-score { font-size: 0.9rem; font-variant-numeric: lining-nums tabular-nums; }
+  .mt-bar { flex: none; height: 5px; border-radius: 3px; background: var(--line); transition: width 0.28s; }
+  .mt-res { font-size: 0.84rem; font-weight: 600; line-height: 1.15; margin-top: 0.15rem; }
+  .mt-card.tp { background-color: color-mix(in srgb, var(--det-tp) 17%, var(--bg)); }
+  .mt-card.fp { background-color: color-mix(in srgb, var(--det-fp) 17%, var(--bg)); }
+  .mt-card.tp .mt-bar { background: var(--det-tp); }
+  .mt-card.fp .mt-bar { background: var(--det-fp); }
+  .mt-card.tp .mt-res { color: var(--det-tp-ink); }
+  .mt-card.fp .mt-res { color: var(--det-fp-ink); }
+  .mt-card.on::after { content: ""; position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: 8px; }
+  .mt-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.1rem 2.5rem; align-items: start; }
+  .mt-foot .fx-say { min-height: 4.5em; margin: 0; }
+  .mt-tally { display: flex; gap: 1.6rem; }
+  .mt-tally > div { display: flex; flex-direction: column; gap: 0.35rem; }
+  .mt-ctrl { grid-column: 1 / -1; }
+  @media (max-width: 44rem) {
+    .mt-foot { grid-template-columns: minmax(0, 1fr); }
+    .mt-tally { justify-content: space-between; }
+    .mt-cards { height: 6.2rem; }
+    .mt-card { padding: 0.45rem 0.32rem; border-width: 2px; }
+    .mt-res { font-size: 0.72rem; }
+    .mt-ctrl .push { margin-left: 0; }
+  }
+</style>

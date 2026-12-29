@@ -1,0 +1,13 @@
+---
+interface Props {
+  caption?: string;
+}
+const { caption } = Astro.props;
+---
+
+<div class="essay-formula">
+  <div class="formula-body">
+    <slot />
+  </div>
+  {caption && <p class="formula-caption">{caption}</p>}
+</div>

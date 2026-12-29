@@ -1,0 +1,20 @@
+---
+interface Props {
+  label?: string;
+  note?: string;
+}
+const { label, note } = Astro.props;
+const hasNoteSlot = Astro.slots.has("note");
+---
+
+<div class="with-note">
+  <div class="with-note-body">
+    <slot />
+  </div>
+  {(hasNoteSlot || note) && (
+    <aside class="sidenote" aria-label={label ?? "Side note"}>
+      {label && <span class="sidenote-label">{label}</span>}
+      {hasNoteSlot ? <slot name="note" /> : <p>{note}</p>}
+    </aside>
+  )}
+</div>

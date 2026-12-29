@@ -1,0 +1,68 @@
+---
+interface Item {
+  id: string;
+  label: string;
+}
+interface Props {
+  items: Item[];
+}
+const { items } = Astro.props;
+---
+
+<nav class="essay-toc" aria-label="Sections">
+  <div class="essay-toc-rail">
+    <span class="essay-toc-label" aria-hidden="true">On this page</span>
+    {items.map((item) => (
+      <a href={`#${item.id}`}>{item.label}</a>
+    ))}
+  </div>
+</nav>
+
+<script>
+  document.querySelectorAll<HTMLElement>(".essay-toc").forEach((nav) => {
+    const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'));
+    const sections = links
+      .map((link) => {
+        const id = decodeURIComponent((link.getAttribute("href") ?? "").slice(1));
+        const el = id ? document.getElementById(id) : null;
+        return el ? { id, el, link } : null;
+      })
+      .filter((entry): entry is { id: string; el: HTMLElement; link: HTMLAnchorElement } => entry !== null);
+
+    if (!sections.length) return;
+
+    let currentId = "";
+    const setActive = (id: string) => {
+      if (id === currentId) return;
+      currentId = id;
+      for (const s of sections) {
+        if (s.id === id) s.link.setAttribute("aria-current", "true");
+        else s.link.removeAttribute("aria-current");
+      }
+    };
+
+    const pickActive = () => {
+      const triggerY = window.innerHeight * 0.35;
+      let active = "";
+      for (const s of sections) {
+        if (s.el.getBoundingClientRect().top <= triggerY) active = s.id;
+      }
+      setActive(active);
+    };
+
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        pickActive();
+      });
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("hashchange", pickActive, { passive: true });
+    window.addEventListener("pageshow", pickActive, { passive: true });
+    pickActive();
+  });
+</script>

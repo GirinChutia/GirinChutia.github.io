@@ -1,0 +1,513 @@
+/* Editorial essay grid, margin sidenotes, figures, formulas, and shared lab controls. */
+
+.post-wide .essay-head {
+  max-width: 39rem;
+}
+
+.essay-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 1.15rem;
+}
+
+.essay-grid > * {
+  margin-top: 0;
+  min-width: 0;
+}
+
+.essay-grid > h2 {
+  margin-top: 2.8rem;
+  margin-bottom: 0.2rem;
+  scroll-margin-top: 1.5rem;
+}
+
+.essay-grid > h3 {
+  margin-top: 1.8rem;
+  margin-bottom: 0;
+}
+
+.essay-grid > p,
+.essay-grid > ul,
+.essay-grid > ol,
+.essay-grid > pre,
+.essay-grid > blockquote,
+.essay-grid > hr,
+.essay-grid > table,
+.essay-grid > .essay-formula,
+.essay-grid > .essay-toc {
+  max-width: 39rem;
+}
+
+.essay-grid > pre {
+  font-size: 0.78rem;
+}
+
+.essay-grid > table {
+  display: block;
+  overflow-x: auto;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Paired prose + right-margin sidenote */
+.with-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+
+.with-note-body > * + * {
+  margin-top: 1.1em;
+}
+
+.with-note-body > p {
+  margin: 0;
+}
+
+.sidenote {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--muted);
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+}
+
+.sidenote-label {
+  color: var(--ink);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 0.2rem;
+}
+
+.sidenote p {
+  margin: 0;
+}
+
+.sidenote p + p {
+  margin-top: 0.5rem;
+}
+
+.sidenote code {
+  font-size: 0.88em;
+}
+
+/* Claim-as-title figure wrapper */
+.essay-fig {
+  margin: 1.6rem 0 1.8rem;
+  width: 100%;
+  max-width: 60rem;
+}
+
+.essay-fig.narrow {
+  max-width: 39rem;
+}
+
+.fig-title {
+  font-family: var(--serif);
+  font-size: 1.18rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-weight: 500;
+  margin: 0 0 0.7rem;
+  max-width: 44rem;
+  text-wrap: balance;
+}
+
+.fig-prompt {
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.48;
+  color: var(--muted);
+  margin: -0.35rem 0 0.7rem;
+  max-width: 46rem;
+}
+
+.essay-fig figcaption {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 0.55rem;
+  max-width: 46rem;
+}
+
+/* Chapter jump links (inline below 76rem, sticky left rail at >= 76rem) */
+.essay-toc {
+  padding: 0.85rem 0;
+  margin: 0 0 0.6rem;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.essay-toc-label {
+  display: none;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin: 0 0 0.45rem;
+  padding-left: 0.75rem;
+}
+
+.essay-toc-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+}
+
+.essay-toc a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.22em;
+  padding-block: 0.15rem;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+
+.essay-toc a:hover {
+  color: var(--link-hover);
+  text-decoration-color: currentColor;
+}
+
+.essay-toc a[aria-current="true"] {
+  color: var(--ink);
+  text-decoration-color: var(--mark);
+}
+
+/* Semantic typographic math blocks */
+.essay-formula {
+  padding: 1.15rem 1.35rem 1rem;
+  margin: 0.45rem 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.formula-body {
+  display: flex;
+  flex-direction: column;
+  align-items: safe center;
+  gap: 1.05rem;
+  font-family: var(--serif);
+  font-size: 1.12rem;
+  line-height: 1.35;
+  color: var(--ink);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.formula-line {
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  flex-wrap: wrap;
+  gap: 0.35em 0.38em;
+  max-width: 100%;
+}
+
+.formula-line.split-eq {
+  gap: 0.65rem 2.2rem;
+}
+
+.formula-body .expr {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28em;
+  white-space: nowrap;
+}
+
+.formula-body .op {
+  font-family: var(--serif);
+  font-style: normal;
+  color: var(--body);
+}
+
+.formula-body .fn {
+  font-style: normal;
+}
+
+.formula-body var {
+  font-style: italic;
+}
+
+.formula-body sub,
+.formula-body sup {
+  font-size: 0.7em;
+  line-height: 0;
+  font-style: normal;
+}
+
+.formula-body .frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  font-size: 0.94em;
+  line-height: 1.18;
+  margin-inline: 0.08em;
+}
+
+.formula-body .frac > span:first-child {
+  padding: 0 0.42rem 0.18rem;
+  border-bottom: 1px solid var(--body);
+}
+
+.formula-body .frac > span:last-child {
+  padding: 0.18rem 0.42rem 0;
+}
+
+.formula-body .mathop {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1;
+  margin-inline: 0.12em;
+}
+
+.formula-body .mathop:not(:has(.mathop-sup)) {
+  padding-top: 0.85em;
+}
+
+.formula-body .mathop-sym {
+  font-size: 1.65em;
+  line-height: 0.92;
+  font-weight: 400;
+}
+
+.formula-body .mathop-word {
+  font-size: 1em;
+  line-height: 1.05;
+  font-style: normal;
+}
+
+.formula-body .mathop-sub,
+.formula-body .mathop-sup {
+  font-size: 0.66em;
+  line-height: 1.18;
+  color: var(--body);
+  white-space: nowrap;
+}
+
+.formula-body .mathop-sub {
+  margin-top: 0.2em;
+}
+
+.formula-body .mathop-sup {
+  margin-bottom: 0.14em;
+}
+
+.formula-body .paren {
+  font-size: 2.15em;
+  font-weight: 300;
+  line-height: 0.85;
+  color: var(--muted);
+  margin-inline: 0.02em;
+}
+
+.formula-caption {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: center;
+  margin: 0.85rem 0 0;
+}
+
+/* Wide desktop layout: 39rem prose + 17rem right margin */
+@media (min-width: 62rem) {
+  .essay-grid {
+    grid-template-columns: minmax(0, 39rem) minmax(0, 17rem);
+    column-gap: clamp(2rem, 4vw, 3.5rem);
+    justify-content: start;
+  }
+
+  .essay-grid > * {
+    grid-column: 1;
+  }
+
+  .essay-grid > .with-note {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 39rem) minmax(0, 17rem);
+    column-gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
+  }
+
+  .essay-grid > .essay-fig {
+    grid-column: 1 / -1;
+  }
+
+  .essay-grid > .essay-fig.narrow {
+    grid-column: 1;
+  }
+
+  .sidenote {
+    border-top: 0;
+    padding-top: 0.6rem;
+    position: relative;
+  }
+
+  .sidenote::before {
+    content: "";
+    display: block;
+    width: 1.5rem;
+    height: 1.5px;
+    background: var(--mark);
+    margin-bottom: 0.5rem;
+  }
+}
+
+/* Sticky left-margin chapter rail on wide desktop (>= 76rem), aligned flush inside .wrap */
+@media (min-width: 76rem) {
+  .post-wide .essay-head {
+    margin-left: 12rem;
+    max-width: 38.5rem;
+  }
+
+  .essay-grid {
+    position: relative;
+    padding-left: 12rem;
+    grid-template-columns: minmax(0, 38.5rem) minmax(0, 15.25rem);
+    column-gap: 2.25rem;
+  }
+
+  .essay-grid > .with-note {
+    grid-template-columns: minmax(0, 38.5rem) minmax(0, 15.25rem);
+    column-gap: 2.25rem;
+  }
+
+  .essay-grid > .essay-toc {
+    grid-column: auto;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 10rem;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border-bottom: 0;
+    pointer-events: none;
+  }
+
+  .essay-toc-label {
+    display: block;
+  }
+
+  .essay-toc-rail {
+    position: sticky;
+    top: 2.5rem;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    padding-top: 0.15rem;
+    pointer-events: auto;
+  }
+
+  .essay-toc a {
+    border-left: 2px solid transparent;
+    padding: 0.24rem 0 0.24rem 0.75rem;
+    text-decoration: none;
+    line-height: 1.32;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  .essay-toc a:hover {
+    color: var(--ink);
+  }
+
+  .essay-toc a[aria-current="true"] {
+    color: var(--ink);
+    border-left-color: var(--mark);
+  }
+}
+
+/* Touch targets for coarse pointers */
+@media (pointer: coarse) {
+
+  .essay-toc a {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .deep-dive summary {
+    min-height: 40px;
+  }
+}
+
+/* Optional expandable "Going deeper" notes for progressive disclosure */
+.essay-grid > .deep-dive {
+  max-width: 39rem;
+}
+
+.deep-dive {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 0.5rem 0;
+  margin: 0.3rem 0;
+}
+
+.deep-dive summary {
+  font-family: var(--sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.25rem 0;
+  transition: color 0.15s;
+}
+
+.deep-dive summary::-webkit-details-marker {
+  display: none;
+}
+
+.deep-dive summary::before {
+  content: "+";
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  line-height: 1;
+  color: var(--mark);
+  width: 0.85rem;
+  flex-shrink: 0;
+}
+
+.deep-dive[open] summary::before {
+  content: "-";
+}
+
+.deep-dive summary:hover {
+  color: var(--link-hover);
+}
+
+.deep-dive-body {
+  padding: 0.55rem 0 0.35rem 1.4rem;
+  font-size: 0.92rem;
+  line-height: 1.58;
+  color: var(--body);
+}
+
+.deep-dive-body > * + * {
+  margin-top: 0.85rem;
+}
+
+.deep-dive-body p {
+  margin: 0;
+}
+
+.deep-dive-body table {
+  display: block;
+  overflow-x: auto;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+

@@ -1,0 +1,462 @@
+<div class="fx" data-lab="interp">
+  <div class="fx-pad">
+    <div class="fx-bar">
+      <button type="button" class="fx-go" data-role="fill">Fill the dips</button>
+      <div class="fx-set push" role="group" aria-label="Curve">
+        <button type="button" class="fx-opt" data-ds="five">5 objects</button>
+        <button type="button" class="fx-opt" data-ds="twelve">12 objects</button>
+        <button type="button" class="fx-opt" data-ds="early">Bad start</button>
+      </div>
+    </div>
+    <svg
+      viewBox="0 0 760 340"
+      data-role="chart"
+      class="ip-chart"
+      role="slider"
+      tabindex="0"
+      aria-label="Smoothing position, moving from right to left"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    ></svg>
+    <div class="ip-eq" data-role="eq"></div>
+    <p class="fx-say" data-role="say" aria-live="polite"></p>
+    <p class="fx-k ip-lead">Three ways to measure the smoothed area. Click one to see it on the chart.</p>
+    <div class="ip-ways" role="group" aria-label="Measuring method">
+      <button type="button" data-way="all"><svg viewBox="0 0 160 84" aria-hidden="true"></svg><b></b><span>Exact area</span><span class="fx-k">Pascal VOC 2010</span></button>
+      <button type="button" data-way="11pt"><svg viewBox="0 0 160 84" aria-hidden="true"></svg><b></b><span>11 points</span><span class="fx-k">Pascal VOC 2007</span></button>
+      <button type="button" data-way="101pt"><svg viewBox="0 0 160 84" aria-hidden="true"></svg><b></b><span>101 points</span><span class="fx-k">COCO</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { computeAP, computeMonotonicEnvelope, prPointsFromMatches, type APMethod } from "../../lib/map-math";
+  import { Glide, clamp, fitChart, f2, f3, onResize, svgPoint, text, unit } from "../../lib/figkit";
+
+  document.querySelectorAll<HTMLElement>('[data-lab="interp"]').forEach((root) => {
+    const $ = <T extends Element = HTMLElement>(r: string) => root.querySelector<T>(`[data-role="${r}"]`)!;
+    const svg = $<SVGSVGElement>("chart");
+    const eqEl = $("eq");
+    const SETS: Record<string, { gt: number; hits: string }> = {
+      five: { gt: 5, hits: "10110010" },
+      twelve: { gt: 12, hits: "1101100111010011010" },
+      early: { gt: 5, hits: "0011111" },
+    };
+    let W = 760;
+    let H = 340;
+    const L = 52;
+    const R = 26;
+    const T = 22;
+    const B = 50;
+    const sx = (r: number) => L + r * (W - L - R);
+    const sy = (p: number) => T + (1 - p) * (H - T - B);
+
+    let ds = "five";
+    let way: APMethod | null = null;
+    let eqKey = "";
+    const g = new Glide({ s: 1, m: 0 }, () => draw()); // s: how far left the smoothing has reached, m: method drawing in
+    const pts = () => prPointsFromMatches([...SETS[ds].hits].map((c) => c === "1"), SETS[ds].gt);
+
+    /** Render the formula header once per method/dataset switch so the highlight animation plays cleanly. */
+    function renderFormulaShell() {
+      const key = `${ds}:${way ?? "none"}`;
+      if (key === eqKey) return;
+      eqKey = key;
+      if (!way) {
+        eqEl.innerHTML =
+          `<div class="ip-eq-head"><span class="fx-k">Smoothing rule</span></div>` +
+          `<div class="ip-eq-math formula-body"><div class="formula-line"><span class="expr">` +
+          `<span><var>p</var><sub>interp</sub>(<var>r</var>)</span><span class="op">=</span>` +
+          `<span class="mathop"><span class="mathop-word">max</span><span class="mathop-sub"><var>r&#771;</var> &ge; <var>r</var></span></span>` +
+          `<span><var>p</var>(<var>r&#771;</var>)</span>` +
+          `</span></div></div>` +
+          `<div class="ip-eq-calc" data-eq="calc"></div>`;
+        return;
+      }
+      if (way === "all") {
+        const segs = computeAP(pts(), "all").segments;
+        const terms =
+          segs.length <= 4
+            ? segs.map((q, i) => `<span class="ip-term" data-ti="${i}">${f2(q.r1 - q.r0)}&times;${f2(q.p)}</span>`).join(`<span class="ip-plus">+</span>`)
+            : segs
+                .slice(0, 3)
+                .map((q, i) => `<span class="ip-term" data-ti="${i}">${f2(q.r1 - q.r0)}&times;${f2(q.p)}</span>`)
+                .join(`<span class="ip-plus">+</span>`) +
+              `<span class="ip-plus">+ &hellip; +</span>` +
+              `<span class="ip-term" data-ti="${segs.length - 1}">${f2(segs[segs.length - 1].r1 - segs[segs.length - 1].r0)}&times;${f2(segs[segs.length - 1].p)}</span>`;
+        eqEl.innerHTML =
+          `<div class="ip-eq-head"><span class="fx-k">Exact area &middot; Pascal VOC 2010</span><span class="ip-badge">recall increments</span></div>` +
+          `<div class="ip-eq-math formula-body"><div class="formula-line"><span class="expr">` +
+          `<span><span class="fn">AP</span><sub class="ip-chg">exact</sub></span><span class="op">=</span>` +
+          `<span class="mathop"><span class="mathop-sym">&sum;</span><span class="mathop-sub ip-chg"><var>i</var></span></span>` +
+          `<span class="ip-chg">(<var>r</var><sub><var>i</var></sub> &minus; <var>r</var><sub><var>i</var>&minus;1</sub>)</span>` +
+          `<span><var>p</var><sub>interp</sub>(<var>r</var><sub><var>i</var></sub>)</span>` +
+          `</span></div></div>` +
+          `<div class="ip-eq-calc" data-eq="calc">${terms}<span class="ip-eq-res">= <b data-eq="val">0.000</b></span></div>`;
+        return;
+      }
+      if (way === "11pt") {
+        const vals = Array.from({ length: 11 }, (_, i) => smooth(i / 10));
+        const terms = vals.map((v, i) => `<span class="ip-term" data-ti="${i}">${f2(v)}</span>`).join(`<span class="ip-plus">+</span>`);
+        eqEl.innerHTML =
+          `<div class="ip-eq-head"><span class="fx-k">11 points &middot; Pascal VOC 2007</span><span class="ip-badge">fixed 0.1 grid</span></div>` +
+          `<div class="ip-eq-math formula-body"><div class="formula-line"><span class="expr">` +
+          `<span><span class="fn">AP</span><sub class="ip-chg">11</sub></span><span class="op">=</span>` +
+          `<span class="frac ip-chg"><span>1</span><span>11</span></span>` +
+          `<span class="mathop"><span class="mathop-sym">&sum;</span><span class="mathop-sub ip-chg"><var>r</var> &isin; &#123;0, 0.1, &hellip;, 1&#125;</span></span>` +
+          `<span><var>p</var><sub>interp</sub>(<var>r</var>)</span>` +
+          `</span></div></div>` +
+          `<div class="ip-eq-calc" data-eq="calc">(<span class="ip-terms">${terms}</span>) / 11 <span class="ip-eq-res">&approx; <b data-eq="val">0.000</b></span></div>`;
+        return;
+      }
+      eqEl.innerHTML =
+        `<div class="ip-eq-head"><span class="fx-k">101 points &middot; COCO</span><span class="ip-badge">fixed 0.01 grid</span></div>` +
+        `<div class="ip-eq-math formula-body"><div class="formula-line"><span class="expr">` +
+        `<span><span class="fn">AP</span><sub class="ip-chg">101</sub></span><span class="op">=</span>` +
+        `<span class="frac ip-chg"><span>1</span><span>101</span></span>` +
+        `<span class="mathop"><span class="mathop-sym">&sum;</span><span class="mathop-sub ip-chg"><var>r</var> &isin; &#123;0, 0.01, &hellip;, 1&#125;</span></span>` +
+        `<span><var>p</var><sub>interp</sub>(<var>r</var>)</span>` +
+        `</span></div></div>` +
+        `<div class="ip-eq-calc" data-eq="calc"><span data-eq="progress"></span><span class="ip-eq-res">= <b data-eq="val">0.000</b></span></div>`;
+    }
+
+    /** Sync the live running calculation in the formula strip with the chart animation (s, m). */
+    function updateFormulaLive(s: number, m: number) {
+      renderFormulaShell();
+      const calc = eqEl.querySelector<HTMLElement>('[data-eq="calc"]');
+      if (!calc) return;
+      if (!way) {
+        calc.textContent =
+          s >= 0.99
+            ? "Drag the blue handle or pick a method below to see its AP formula."
+            : s > 0
+              ? `At r = ${f2(s)}, highest precision from ${f2(s)} to 1.00 is ${f2(smooth(s))}.`
+              : "Pick Exact area, 11 points, or 101 points below to see what changes in the formula.";
+        return;
+      }
+      const valEl = eqEl.querySelector<HTMLElement>('[data-eq="val"]');
+      if (way === "all") {
+        const segs = computeAP(pts(), "all").segments;
+        let sum = 0;
+        segs.forEach((q, i) => {
+          const show = clamp(m * (segs.length + 1) - i, 0, 1);
+          sum += (q.r1 - q.r0) * q.p * show;
+          const el = eqEl.querySelector<HTMLElement>(`[data-ti="${i}"]`);
+          if (el) el.classList.toggle("is-on", show > 0.05);
+        });
+        if (valEl) valEl.textContent = f3(sum);
+        return;
+      }
+      if (way === "11pt") {
+        let sum = 0;
+        for (let i = 0; i <= 10; i++) {
+          const show = clamp(m * 16 - i, 0, 1);
+          sum += smooth(i / 10) * show;
+          const el = eqEl.querySelector<HTMLElement>(`[data-ti="${i}"]`);
+          if (el) el.classList.toggle("is-on", show > 0.05);
+        }
+        if (valEl) valEl.textContent = f3(sum / 11);
+        return;
+      }
+      const progEl = eqEl.querySelector<HTMLElement>('[data-eq="progress"]');
+      let sum = 0;
+      let count = 0;
+      for (let i = 0; i <= 100; i++) {
+        const show = clamp(m * 106 - i, 0, 1);
+        if (show > 0.05) count = i + 1;
+        sum += smooth(i / 100) * show;
+      }
+      if (progEl) progEl.textContent = `${count} / 101 recall points summed, divided by 101 `;
+      if (valEl) valEl.textContent = f3(sum / 101);
+    }
+
+    /** Height of the smoothed line at recall r. */
+    function smooth(r: number): number {
+      const q = computeMonotonicEnvelope(pts()).find((p) => p.recall >= r - 1e-9);
+      return q ? q.precision : 0;
+    }
+
+    function steps(from: number, X: (r: number) => number, Y: (p: number) => number): { line: string; end: number } {
+      let prev = 0;
+      let d = "";
+      for (const seg of computeAP(pts(), "all").segments) {
+        const a = Math.max(seg.r0, from);
+        if (a < seg.r1) d += `${d ? "L" : "M"}${X(a).toFixed(1)} ${Y(seg.p).toFixed(1)}L${X(seg.r1).toFixed(1)} ${Y(seg.p).toFixed(1)}`;
+        prev = seg.r1;
+      }
+      return { line: d, end: prev };
+    }
+
+    function draw() {
+      const u = unit(svg);
+      const p = pts();
+      const { s, m } = g.v;
+      const e = steps(s, sx, sy);
+      const area = e.line ? `${e.line}L${sx(e.end)} ${sy(0)}L${sx(Math.min(s, e.end))} ${sy(0)}Z` : "";
+      const raw = p.map((q, i) => `${i ? "L" : "M"}${sx(q.recall).toFixed(1)} ${sy(q.precision).toFixed(1)}`).join("");
+      const under = `${raw}L${sx(p[p.length - 1].recall)} ${sy(0)}L${sx(p[0].recall)} ${sy(0)}Z`;
+      const out: string[] = [];
+      for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+        out.push(`<path d="M${sx(0)} ${sy(t)}H${sx(1)}" stroke="var(--rule)"/>`);
+        out.push(text(sx(0) - 8 * u, sy(t) + 4 * u, t.toFixed(1), u, { anchor: "end", px: 12 }));
+        out.push(text(sx(t), sy(0) + 18 * u, t.toFixed(1), u, { anchor: "middle", px: 12 }));
+      }
+      const dim = way && m > 0 ? 1 - 0.75 * m : 1;
+      out.push(`<path d="${under}" fill="var(--ink)" fill-opacity="${0.07 * dim}"/>`);
+      if (area) {
+        /* The filled dip is the smoothed area with the raw area painted over it */
+        out.push(
+          `<clipPath id="ip-c"><rect x="${sx(s)}" y="0" width="${Math.max(0, W - sx(s))}" height="${H}"/></clipPath>`,
+          `<path d="${area}" fill="var(--det-env)" fill-opacity="${0.38 * dim}"/>`,
+          `<g clip-path="url(#ip-c)"><path d="${under}" fill="var(--surface)" opacity="${dim}"/><path d="${under}" fill="var(--det-env)" fill-opacity="${0.12 * dim}"/></g>`,
+        );
+      }
+      if (way && s <= 0) {
+        if (way === "all") {
+          const segs = computeAP(p, "all").segments;
+          segs.forEach((q, i) => {
+            const show = clamp(m * (segs.length + 1) - i, 0, 1);
+            const h = (sy(0) - sy(q.p)) * show;
+            out.push(`<rect x="${sx(q.r0)}" y="${sy(0) - h}" width="${sx(q.r1) - sx(q.r0)}" height="${h}" fill="var(--det-tp)" fill-opacity="${i % 2 ? 0.34 : 0.5}"/>`);
+          });
+        } else {
+          const n = way === "11pt" ? 10 : 100;
+          for (let i = 0; i <= n; i++) {
+            const show = clamp(m * (n + 6) - i, 0, 1);
+            const y = lerpY(smooth(i / n), show);
+            out.push(`<path d="M${sx(i / n)} ${sy(0)}V${y}" stroke="var(--det-tp)" stroke-width="${(n === 10 ? 4 : 2) * u}" opacity="${show}"/>`);
+            if (n === 10) out.push(`<circle cx="${sx(i / n)}" cy="${y}" r="${6.5 * u}" fill="var(--det-tp)" opacity="${show}"/>`);
+          }
+        }
+      }
+      out.push(`<path d="${raw}" fill="none" stroke="var(--ink)" stroke-width="${2.5 * u}" stroke-linejoin="round" opacity="${s <= 0 ? 0.45 : 1}"/>`);
+      out.push(p.map((q) => `<circle cx="${sx(q.recall)}" cy="${sy(q.precision)}" r="${(way ? 3.5 : 5.5) * u}" fill="${q.isTP ? "var(--det-tp)" : "var(--det-fp)"}" stroke="var(--surface)" stroke-width="${1.5 * u}"/>`).join(""));
+      if (e.line) out.push(`<path d="${e.line}" fill="none" stroke="var(--det-env)" stroke-width="${4 * u}" stroke-linejoin="round"/>`);
+      if (s > 0) {
+        const x = sx(s);
+        const y = sy(smooth(s));
+        out.push(
+          `<path d="M${x} ${T - 8}V${sy(0)}" stroke="var(--det-env)" stroke-width="${2 * u}"/>`,
+          `<circle cx="${x}" cy="${y}" r="${13 * u}" fill="var(--det-env)"/>`,
+          `<path d="M${x - 2 * u} ${y - 5 * u}l${-5 * u} ${5 * u}l${5 * u} ${5 * u}M${x + 2 * u} ${y - 5 * u}l${5 * u} ${5 * u}l${-5 * u} ${5 * u}" fill="none" stroke="var(--bg)" stroke-width="${2 * u}" stroke-linecap="round" stroke-linejoin="round"/>`,
+        );
+        if (s < 0.985) out.push(text(x + (s > 0.72 ? -20 : 20) * u, y - 12 * u, `Best from here on: ${f2(smooth(s))}`, u, { anchor: s > 0.72 ? "end" : "start", fill: "var(--ink)", weight: 600, px: 13.5 }));
+      }
+      out.push(text(sx(0.5), H - 6 * u, "Recall", u, { anchor: "middle", px: 13, fill: "var(--body)" }));
+      out.push(`<text transform="translate(${12 * u} ${sy(0.5)}) rotate(-90)" text-anchor="middle" font-size="${13 * u}" fill="var(--body)">Precision</text>`);
+      svg.innerHTML = out.join("");
+      svg.setAttribute("aria-valuenow", String(Math.round((1 - s) * 100)));
+      svg.setAttribute("aria-valuetext", s <= 0 ? "Fully smoothed" : s >= 1 ? "Raw curve, not smoothed" : `Smoothed down to recall ${f2(s)}`);
+      updateFormulaLive(s, m);
+    }
+    function lerpY(p: number, t: number) {
+      return sy(0) - (sy(0) - sy(p)) * t;
+    }
+
+    function words() {
+      const exact = computeAP(pts(), "all").ap;
+      $("fill").textContent = g.v.s <= 0 ? "Show the raw curve" : "Fill the dips";
+      root.querySelectorAll<HTMLElement>("[data-ds]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ds === ds)));
+      root.querySelectorAll<HTMLElement>("[data-way]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.way === way)));
+      const val = way ? computeAP(pts(), way).ap : 0;
+      $("say").textContent =
+        way === "all" ? `The smoothed line is made of flat steps, so the area is a sum of rectangles. It comes to ${f3(val)}.`
+        : way === "11pt" ?
+          Math.abs(val - exact) < 0.0005
+            ? `The average height at 11 recall points is ${f3(val)}, equal to the exact area because the smoothed line is flat.`
+            : `The average height at 11 recall points is ${f3(val)}. That is ${f3(Math.abs(val - exact))} ${val >= exact ? "above" : "below"} the exact area, because the points are far apart.`
+        : way === "101pt" ? `With 101 points the gaps are small. The average height is ${f3(val)}, and the exact area is ${f3(exact)}.`
+        : g.v.s >= 1 ? "Precision drops at each wrong box and climbs again at each correct one, which leaves dips in the curve."
+        : g.v.s > 0 ? "Moving left, the blue line keeps the best precision seen so far. It can go up, but it never comes down."
+        : "The dips are filled. The darker blue parts are the area that smoothing added.";
+    }
+
+    function minis() {
+      root.querySelectorAll<HTMLElement>("[data-way]").forEach((b) => {
+        const w = b.dataset.way as APMethod;
+        const X = (r: number) => 4 + r * 152;
+        const Y = (p: number) => 80 - p * 74;
+        let d = "";
+        if (w === "all") {
+          computeAP(pts(), "all").segments.forEach((q, i) => (d += `<rect x="${X(q.r0)}" y="${Y(q.p)}" width="${X(q.r1) - X(q.r0)}" height="${80 - Y(q.p)}" fill="var(--det-tp)" fill-opacity="${i % 2 ? 0.4 : 0.6}"/>`));
+        } else {
+          const n = w === "11pt" ? 10 : 100;
+          for (let i = 0; i <= n; i++) d += `<path d="M${X(i / n)} 80V${Y(smooth(i / n))}" stroke="var(--det-tp)" stroke-width="${n === 10 ? 3 : 0.8}"/>`;
+        }
+        b.querySelector("svg")!.innerHTML = `${d}<path d="M4 80H156" stroke="var(--line)"/><path d="${steps(0, X, Y).line}" fill="none" stroke="var(--det-env)" stroke-width="2"/>`;
+        b.querySelector("b")!.textContent = f3(computeAP(pts(), w).ap);
+      });
+    }
+
+    let run = 0;
+    async function sweep(to: number, ms: number) {
+      const mine = ++run;
+      way = null;
+      g.v.m = 0;
+      const p = g.to({ s: to }, ms, true);
+      $("say").textContent = "Moving left, the blue line keeps the best precision seen so far. It can go up, but it never comes down.";
+      await p;
+      if (mine === run) words();
+      return mine === run;
+    }
+    $("fill").addEventListener("click", () => {
+      if (g.v.s <= 0) {
+        run++;
+        way = null;
+        g.set({ s: 1, m: 0 });
+        words();
+      } else void sweep(0, 2600 * g.v.s);
+    });
+    root.querySelectorAll<HTMLElement>("[data-way]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const next = b.dataset.way as APMethod;
+        if (g.v.s > 0 && !(await sweep(0, 900 * g.v.s))) return;
+        way = way === next ? null : next;
+        g.v.m = 0;
+        words();
+        void g.to({ m: 1 }, 700);
+      }),
+    );
+    root.querySelectorAll<HTMLElement>("[data-ds]").forEach((b) =>
+      b.addEventListener("click", () => {
+        run++;
+        ds = b.dataset.ds!;
+        way = null;
+        eqKey = "";
+        minis();
+        g.set({ s: 1, m: 0 });
+        words();
+      }),
+    );
+
+    let drag = false;
+    const put = (r: number) => {
+      run++;
+      way = null;
+      g.set({ s: r < 0.012 ? 0 : clamp(r, 0, 1), m: 0 });
+      words();
+    };
+    svg.addEventListener("pointerdown", (e) => {
+      drag = true;
+      svg.setPointerCapture(e.pointerId);
+      put((svgPoint(svg, e).x - L) / (W - L - R));
+    });
+    svg.addEventListener("pointermove", (e) => drag && put((svgPoint(svg, e).x - L) / (W - L - R)));
+    const end = () => (drag = false);
+    svg.addEventListener("pointerup", end);
+    svg.addEventListener("pointercancel", end);
+    svg.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowLeft" ? -0.04 : e.key === "ArrowRight" ? 0.04 : 0;
+      if (!d) return;
+      e.preventDefault();
+      put(g.v.s + d);
+    });
+
+    minis();
+    words();
+    onResize(svg, () => {
+      ({ w: W, h: H } = fitChart(svg, 0.43, 0.8));
+      draw();
+    });
+  });
+</script>
+
+<style is:global>
+  .ip-chart { cursor: ew-resize; touch-action: pan-y; margin: 0.8rem 0 0.7rem; border-radius: 6px; }
+  .ip-eq {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 0.75rem 1rem 0.85rem;
+    margin: 0 0 0.75rem;
+    overflow-x: auto;
+  }
+  .ip-eq-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.45rem;
+  }
+  .ip-badge {
+    font-family: var(--sans);
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--det-tp-ink);
+    background: var(--det-tp-fill);
+    padding: 0.14rem 0.5rem;
+    border-radius: 4px;
+    animation: ip-pop 0.35s ease-out;
+  }
+  .ip-eq-math {
+    font-size: 1.05rem;
+    padding: 0.15rem 0 0.3rem;
+  }
+  .ip-chg {
+    color: var(--det-tp-ink);
+    background: var(--det-tp-fill);
+    border-radius: 4px;
+    padding: 0.04em 0.24em;
+    animation: ip-pop 0.38s ease-out;
+  }
+  .ip-eq-math .frac.ip-chg {
+    padding: 0.12em 0.28em;
+  }
+  .ip-eq-math .frac.ip-chg > span:first-child {
+    border-bottom-color: var(--det-tp-ink);
+  }
+  .ip-eq-calc {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 0.35rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--rule);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .ip-term {
+    opacity: 0.32;
+    transition: opacity 0.16s, color 0.16s;
+  }
+  .ip-term.is-on {
+    opacity: 1;
+    color: var(--ink);
+  }
+  .ip-plus {
+    margin-inline: 0.28em;
+    color: var(--muted);
+  }
+  .ip-eq-res {
+    margin-left: 0.4em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .ip-eq-res b {
+    font-weight: 600;
+    color: var(--det-tp-ink);
+  }
+  @keyframes ip-pop {
+    from { opacity: 0.25; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .ip-lead { margin: 0.9rem 0 0.5rem; }
+  .ip-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+  .ip-ways button {
+    appearance: none; border: 0; font: inherit; text-align: left; color: var(--body); cursor: pointer;
+    background: none; border-radius: 8px; padding: 0.7rem 0.8rem 0.8rem; display: flex; flex-direction: column; transition: background-color 0.15s;
+  }
+  .ip-ways button:hover { background: color-mix(in srgb, var(--rule) 55%, transparent); }
+  .ip-ways button[aria-pressed="true"] { background: var(--rule); }
+  .ip-ways button:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+  .ip-ways b { font-size: 1.5rem; font-weight: 500; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; margin-top: 0.5rem; line-height: 1.2; }
+  @media (max-width: 36rem) {
+    .ip-eq { padding: 0.65rem 0.7rem 0.75rem; }
+    .ip-eq-math { font-size: 0.96rem; }
+    .ip-eq-calc { font-size: 0.72rem; }
+    .ip-ways { gap: 0.2rem; }
+    .ip-ways button { padding: 0.5rem 0.4rem; }
+    .ip-ways b { font-size: 1.2rem; }
+  }
+</style>

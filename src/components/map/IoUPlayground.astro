@@ -1,0 +1,280 @@
+<div class="fx" data-lab="iou">
+  <svg
+    viewBox="0 0 720 320"
+    data-role="scene"
+    role="application"
+    tabindex="0"
+    aria-label="A car with a predicted box. Drag the box or its corners, or use the arrow keys to move it."
+  ></svg>
+
+  <div class="fx-pad">
+    <div class="fx-set" role="group" aria-label="Example boxes">
+      <button type="button" class="fx-opt" data-preset="near">Near miss</button>
+      <button type="button" class="fx-opt" data-preset="barely">Just passes</button>
+      <button type="button" class="fx-opt" data-preset="giant">Giant box</button>
+      <button type="button" class="fx-opt" data-preset="small">Tiny sign</button>
+    </div>
+
+    <div class="iou-eq">
+      <div class="iou-part">
+        <svg viewBox="0 0 200 100" data-role="inter" aria-hidden="true"></svg>
+        <span class="fx-k">Overlap</span>
+        <span class="iou-num" data-role="inter-n"></span>
+      </div>
+      <span class="iou-op" aria-label="divided by">÷</span>
+      <div class="iou-part">
+        <svg viewBox="0 0 200 100" data-role="union" aria-hidden="true"></svg>
+        <span class="fx-k">Total area covered</span>
+        <span class="iou-num" data-role="union-n"></span>
+      </div>
+      <span class="iou-op" aria-label="equals">=</span>
+      <div class="iou-part iou-result">
+        <span class="fx-big" data-role="iou"></span>
+        <span class="fx-k">IoU</span>
+      </div>
+    </div>
+
+    <div class="iou-meter" aria-hidden="true">
+      <div class="iou-fill" data-role="fill"></div>
+      <div class="iou-mark"><span>0.50 counts as a match</span></div>
+    </div>
+    <p class="fx-say" data-role="say" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+  import { computeIoU, type Box, type ObjectClass } from "../../lib/map-math";
+  import { Glide, clamp, f2, frame, onResize, street, svgPoint, tag, text, thing, toneVar, unit } from "../../lib/figkit";
+
+  document.querySelectorAll<HTMLElement>('[data-lab="iou"]').forEach((root) => {
+    const $ = <T extends Element = HTMLElement>(r: string) => root.querySelector<T>(`[data-role="${r}"]`)!;
+    const svg = $<SVGSVGElement>("scene");
+    const W = 720;
+    const H = 320;
+    let x0 = 0; // visible range, narrower on phones so the car stays large
+    let x1 = W;
+
+    type Key = "near" | "barely" | "giant" | "small";
+    const CAR: Box = { x: 270, y: 117, w: 180, h: 86 };
+    const SIGN: Box = { x: 296, y: 96, w: 128, h: 128 };
+    const PRESETS: Record<Key, { cls: ObjectClass; gt: Box; pred: Box; scale: number; say?: string }> = {
+      near: { cls: "car", gt: CAR, pred: { x: 342, y: 121, w: 180, h: 86 }, scale: 1 },
+      barely: {
+        cls: "car", gt: CAR, pred: { x: 330, y: 117, w: 180, h: 86 }, scale: 1,
+        say: "The box is off by a third of the car's length, and it still reaches 0.50.",
+      },
+      giant: {
+        cls: "car", gt: CAR, pred: { x: 172, y: 65, w: 376, h: 188 }, scale: 1,
+        say: "The box covers the whole car, but most of it is empty road. The extra road makes the total area much bigger.",
+      },
+      small: {
+        cls: "sign", gt: SIGN, pred: { x: 312, y: 96, w: 128, h: 128 }, scale: 0.25,
+        say: "This sign is only 32 pixels wide in the photo. A slip of 4 pixels costs it 0.22, while the same slip would cost the car about 0.04.",
+      },
+    };
+
+    svg.innerHTML = `<g data-l="bg"></g><g data-l="live"></g><g data-l="hit"></g>`;
+    const [bg, live, hit] = Array.from(svg.children) as SVGGElement[];
+    const NS = "http://www.w3.org/2000/svg";
+    const body = document.createElementNS(NS, "rect");
+    body.setAttribute("style", "cursor:grab;touch-action:none");
+    body.setAttribute("fill", "transparent");
+    hit.append(body);
+    const grips = ["nw", "ne", "sw", "se"].map((name) => {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("fill", "transparent");
+      c.setAttribute("style", `cursor:${name === "nw" || name === "se" ? "nwse" : "nesw"}-resize;touch-action:none`);
+      c.dataset.grip = name;
+      hit.append(c);
+      return c;
+    });
+
+    let key: Key = "near";
+    let touched = false;
+    let custom = false;
+    const g = new Glide({ ...PRESETS.near.pred }, () => draw());
+
+    function shape(role: string, on: "inter" | "union", gt: Box, pred: Box, tone: string) {
+      const x0 = Math.min(gt.x, pred.x);
+      const y0 = Math.min(gt.y, pred.y);
+      const w = Math.max(gt.x + gt.w, pred.x + pred.w) - x0;
+      const h = Math.max(gt.y + gt.h, pred.y + pred.h) - y0;
+      const s = Math.min(190 / w, 92 / h, 0.62);
+      const ox = 100 - (w * s) / 2;
+      const oy = 50 - (h * s) / 2;
+      const at = (b: Box) => `M${(ox + (b.x - x0) * s).toFixed(1)} ${(oy + (b.y - y0) * s).toFixed(1)}h${(b.w * s).toFixed(1)}v${(b.h * s).toFixed(1)}h${(-b.w * s).toFixed(1)}z`;
+      const inter = computeIoU(gt, pred).interBox;
+      const outline = `<path d="${at(gt)}${at(pred)}" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3"/>`;
+      $(role).innerHTML =
+        on === "inter"
+          ? outline + (inter ? `<path d="${at(inter)}" fill="${tone}"/>` : "")
+          : `<path d="${at(gt)}${at(pred)}" fill="var(--ink)" fill-opacity="1" opacity=".62"/>`;
+    }
+
+    function offset(gt: Box, pred: Box, scale: number): string {
+      const dx = Math.round((pred.x + pred.w / 2 - gt.x - gt.w / 2) * scale);
+      const dy = Math.round((pred.y + pred.h / 2 - gt.y - gt.h / 2) * scale);
+      const out: string[] = [];
+      if (dx) out.push(`${Math.abs(dx)} pixels too far ${dx > 0 ? "right" : "left"}`);
+      if (dy) out.push(`${Math.abs(dy)} pixels too ${dy > 0 ? "low" : "high"}`);
+      return out.length ? `The box is ${out.join(" and ")}.` : "The box is centered on the object.";
+    }
+
+    function draw() {
+      const p = PRESETS[key];
+      const pred: Box = { x: g.v.x, y: g.v.y, w: g.v.w, h: g.v.h };
+      const u = unit(svg);
+      const r = computeIoU(p.gt, pred);
+      const ok = r.iou >= 0.5;
+      const iouText = !ok && f2(r.iou) === "0.50" ? r.iou.toFixed(3) : f2(r.iou);
+      const tone = ok ? "tp" : "fp";
+      const corners: [number, number][] = [
+        [pred.x, pred.y], [pred.x + pred.w, pred.y], [pred.x, pred.y + pred.h], [pred.x + pred.w, pred.y + pred.h],
+      ];
+      live.innerHTML =
+        frame(p.gt, "gt", u, { dash: true }) +
+        frame(pred, tone, u, { fill: 0.14, sw: 3 }) +
+        (r.interBox ? `<rect x="${r.interBox.x}" y="${r.interBox.y}" width="${r.interBox.w}" height="${r.interBox.h}" fill="${toneVar(tone)}" fill-opacity=".34"/>` : "") +
+        tag(p.gt.x, p.gt.y + p.gt.h + 5 * u, p.cls === "car" ? "Real car" : "Real sign", "gt", u, { below: true }) +
+        tag(pred.x, pred.y - 9 * u, `Predicted box, IoU ${iouText}`, tone, u, { maxX: x1 }) +
+        corners.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${6.5 * u}" fill="#fff" stroke="${toneVar(tone)}" stroke-width="${3 * u}"/>`).join("") +
+        (!touched
+          ? `<g transform="translate(${pred.x + pred.w / 2 + 34 * u} ${pred.y + pred.h / 2})">` +
+            `<circle r="${17 * u}" fill="#fff"/><path d="M${-9 * u} 0H${9 * u}M0 ${-9 * u}V${9 * u}M${-9 * u} 0l${3.5 * u} ${-3.5 * u}M${-9 * u} 0l${3.5 * u} ${3.5 * u}M${9 * u} 0l${-3.5 * u} ${-3.5 * u}M${9 * u} 0l${-3.5 * u} ${3.5 * u}M0 ${-9 * u}l${-3.5 * u} ${3.5 * u}M0 ${-9 * u}l${3.5 * u} ${3.5 * u}M0 ${9 * u}l${-3.5 * u} ${-3.5 * u}M0 ${9 * u}l${3.5 * u} ${-3.5 * u}" stroke="#14181c" stroke-width="${1.8 * u}" fill="none"/></g>`
+          : "") +
+        (p.scale < 1 ? text(W / 2, 24, "Zoomed in 4 times", u, { anchor: "middle", fill: "var(--ink)", weight: 600 }) : "");
+
+      body.setAttribute("x", String(pred.x));
+      body.setAttribute("y", String(pred.y));
+      body.setAttribute("width", String(Math.max(0, pred.w)));
+      body.setAttribute("height", String(Math.max(0, pred.h)));
+      corners.forEach(([x, y], i) => {
+        grips[i].setAttribute("cx", String(x));
+        grips[i].setAttribute("cy", String(y));
+        grips[i].setAttribute("r", String(20 * u));
+      });
+
+      const solid = ok ? "var(--det-tp)" : "var(--det-fp)";
+      shape("inter", "inter", p.gt, pred, solid);
+      shape("union", "union", p.gt, pred, solid);
+      const k = p.scale * p.scale;
+      $("inter-n").textContent = `${Math.round(r.interArea * k).toLocaleString("en-US")} px²`;
+      $("union-n").textContent = `${Math.round(r.unionArea * k).toLocaleString("en-US")} px²`;
+      $("iou").textContent = iouText;
+      $("iou").className = `fx-big ${ok ? "is-tp" : "is-fp"}`;
+      $("fill").style.width = `${(r.iou * 100).toFixed(1)}%`;
+      $("fill").style.background = solid;
+
+      if (!g.moving) {
+        const verdict = ok ? "enough to count as a match" : "not enough to count as a match";
+        $("say").textContent =
+          !custom && p.say ? p.say
+          : r.iou === 0 ? "The boxes share no area, so there is no overlap and the IoU is 0."
+          : `${offset(p.gt, pred, p.scale)} The two boxes share ${Math.round(r.iou * 100)}% of the area they cover, which is ${verdict}.`;
+      }
+    }
+
+    function paintBg() {
+      const p = PRESETS[key];
+      bg.innerHTML = street(W, H, { lanes: p.cls === "car", edge: p.cls === "car" ? 40 : 34 }) + thing(p.cls, p.gt, 1);
+    }
+
+    function pick(next: Key) {
+      const changed = PRESETS[next].cls !== PRESETS[key].cls;
+      key = next;
+      custom = false;
+      root.querySelectorAll<HTMLElement>("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === key)));
+      if (changed) {
+        paintBg();
+        g.set({ ...PRESETS[key].gt });
+      }
+      void g.to({ ...PRESETS[key].pred }, 650);
+    }
+
+    function free() {
+      touched = true;
+      custom = true;
+      root.querySelectorAll("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    }
+
+    let drag: { grip: string | null; x: number; y: number; from: Box } | null = null;
+    hit.addEventListener("pointerdown", (e) => {
+      const p = svgPoint(svg, e);
+      g.stop();
+      free();
+      drag = { grip: (e.target as SVGElement).dataset.grip ?? null, x: p.x, y: p.y, from: { ...g.v } };
+      svg.setPointerCapture(e.pointerId);
+      body.style.cursor = "grabbing";
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const p = svgPoint(svg, e);
+      const dx = p.x - drag.x;
+      const dy = p.y - drag.y;
+      const f = drag.from;
+      if (!drag.grip) {
+        g.set({ x: clamp(f.x + dx, x0, x1 - f.w), y: clamp(f.y + dy, 0, H - f.h) });
+        return;
+      }
+      let ax = f.x;
+      let ay = f.y;
+      let bx = f.x + f.w;
+      let by = f.y + f.h;
+      if (drag.grip.includes("w")) ax = clamp(ax + dx, x0, bx - 24);
+      else bx = clamp(bx + dx, ax + 24, x1);
+      if (drag.grip.includes("n")) ay = clamp(ay + dy, 0, by - 24);
+      else by = clamp(by + dy, ay + 24, H);
+      g.set({ x: ax, y: ay, w: bx - ax, h: by - ay });
+    });
+    const end = () => {
+      drag = null;
+      body.style.cursor = "grab";
+    };
+    svg.addEventListener("pointerup", end);
+    svg.addEventListener("pointercancel", end);
+    svg.addEventListener("keydown", (e) => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      free();
+      const s = e.shiftKey ? 12 : 3;
+      g.set({ x: clamp(g.v.x + d[0] * s, x0, x1 - g.v.w), y: clamp(g.v.y + d[1] * s, 0, H - g.v.h) });
+    });
+    root.querySelectorAll<HTMLElement>("[data-preset]").forEach((b) => b.addEventListener("click", () => pick(b.dataset.preset as Key)));
+
+    paintBg();
+    pick("near");
+    onResize(svg, () => {
+      const phone = svg.clientWidth < 480;
+      x0 = phone ? 130 : 0;
+      x1 = phone ? 590 : W;
+      svg.setAttribute("viewBox", `${x0} 0 ${x1 - x0} ${H}`);
+      draw();
+    });
+  });
+</script>
+
+<style is:global>
+  .iou-eq {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.6rem 1.2rem;
+    margin: 0.9rem 0 1.3rem;
+    max-width: 44rem;
+  }
+  .iou-part { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; text-align: center; }
+  .iou-part svg { max-width: 13rem; margin-bottom: 0.35rem; }
+  .iou-num { font-weight: 600; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+  .iou-op { font-size: 1.7rem; color: var(--muted); padding-bottom: 2.4rem; }
+  .iou-result { min-width: 6.2rem; padding-bottom: 1rem; }
+  .iou-meter { position: relative; height: 12px; border-radius: 6px; background: var(--rule); margin: 0 0 2.5rem; max-width: 44rem; }
+  .iou-fill { height: 100%; border-radius: 6px; }
+  .iou-mark { position: absolute; left: 50%; top: -5px; height: 22px; border-left: 2px solid var(--ink); }
+  .iou-mark span { position: absolute; top: 1.5rem; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 0.84rem; color: var(--muted); }
+  @media (max-width: 36rem) {
+    .iou-eq { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+    .iou-eq > .iou-op:nth-of-type(2) { display: none; }
+    .iou-result { grid-column: 1 / -1; flex-direction: row; justify-content: center; align-items: baseline; gap: 0.6rem; padding: 0; }
+  }
+</style>
