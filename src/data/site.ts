@@ -208,6 +208,17 @@ export const featuredProjects = [
       "Python library, CLI, and local UI for running, tiling, tracking, evaluating, and exporting object detectors across PyTorch and ONNX.",
   },
   {
+    title: "Iris Companion",
+    tag: "Python · SVG",
+    href: "https://github.com/GirinChutia/iris-companion",
+    image: "/projects/iris.svg",
+    alt: "Iris Companion mascot waving hello beside the Iris name",
+    summary:
+      "Tiny animated SVG housemate for GitHub profile READMEs that cheers when you merge PRs, start a repo, or get a star.",
+    demoHref: "https://github.com/GirinChutia/GirinChutia",
+    demoLabel: "See it live on my profile",
+  },
+  {
     title: "Stable Diffusion LoRA",
     tag: "PyTorch",
     href: "https://github.com/GirinChutia/StableDiffusion-FineTune-Dreambooth",

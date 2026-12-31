@@ -7,7 +7,7 @@ import { featuredProjects, archiveProjects } from "../data/site";
 const [lead, ...rest] = featuredProjects;
 ---
 
-<Base title="Projects" description="Open-source projects by Girin Chutia: ODII, Stable Diffusion LoRA, SAM-ONNX and more.">
+<Base title="Projects" description="Open-source projects by Girin Chutia: ODII, Iris Companion, Stable Diffusion LoRA, SAM-ONNX and more.">
   <div class="wrap">
     <PageHead title="Projects" dek="Small open-source things I built to understand how they work." />
 
@@ -40,7 +40,12 @@ const [lead, ...rest] = featuredProjects;
                 <a class="proj-link" href={p.href}>{p.title}<Arrow /></a>
                 <span class="meta">{p.tag}</span>
               </h3>
-              <p>{p.summary}</p>
+              <p>
+              {p.summary}
+              {p.demoHref && p.demoLabel && (
+                <>{" "}<a class="demo-link" href={p.demoHref}>{p.demoLabel}</a>.</>
+              )}
+            </p>
             </div>
           </li>
         ))}
@@ -75,6 +80,7 @@ const [lead, ...rest] = featuredProjects;
   .proj-link::after { content: ""; position: absolute; inset: 0; }
   .proj-link:focus-visible { outline: none; }
   .proj-link:focus-visible::after { outline: 2px solid var(--link-hover); outline-offset: 4px; border-radius: 6px; }
+  .demo-link { position: relative; z-index: 1; }
 
   .thumb {
     width: 100%;
@@ -130,8 +136,8 @@ const [lead, ...rest] = featuredProjects;
     .feat-rest { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-3); }
   }
   @media (min-width: 56rem) {
-    /* Same columns for both rows, so the second image lines up with the lead text. */
-    .lead, .feat-rest { grid-template-columns: minmax(0, 32rem) minmax(0, 1fr); column-gap: var(--s-3); }
+    .lead { grid-template-columns: minmax(0, 32rem) minmax(0, 1fr); column-gap: var(--s-3); }
+    .feat-rest { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s-2); }
   }
   @media (max-width: 55.99rem) {
     .sec { padding: var(--s-3) 0; }

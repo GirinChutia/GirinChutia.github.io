@@ -1,6 +1,6 @@
-# girinchutia.github.io
+# GirinChutia.github.io
 
-Personal site and blog for Girin Chutia, built with [Astro](https://astro.build).
+Personal site and writing for Girin Chutia, built with [Astro](https://astro.build) and MDX.
 
 Live at **https://girinchutia.github.io**
 
@@ -10,29 +10,14 @@ Live at **https://girinchutia.github.io**
 npm install
 npm run dev      # http://localhost:4321
 npm run build    # outputs to dist/
+npm run preview  # preview dist/ locally
 ```
 
-## Deploy
+## Structure
 
-Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and
-publishes it to GitHub Pages.
+- `src/data/site.ts` — site metadata, work, research, projects, awards, and tools
+- `src/content/posts/` — `.md` / `.mdx` posts (`draft: true` hides from production)
+- `public/projects/` — project card images and banners
+- `.github/workflows/deploy.yml` — builds and deploys to GitHub Pages on push to `main`
 
-One-time setup: repo **Settings → Pages → Source: GitHub Actions**.
-
-## Writing a post
-
-Add a Markdown file to `src/content/posts/`:
-
-```yaml
----
-title: "Post title"
-description: "One sentence for the post list and link previews."
-date: 2026-12-20
-draft: true   # optional; drafts show in `npm run dev` but not on the live site
----
-```
-
-Images go in `public/images/`. `src/content/posts/how-to-write-a-post.md` is a draft
-that shows the available formatting. The RSS feed is at `/rss.xml`.
-
-Site content (projects, awards, contact) lives in `src/data/site.ts`.
+RSS feed is served at `/rss.xml`.

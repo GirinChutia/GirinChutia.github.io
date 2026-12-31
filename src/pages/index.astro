@@ -55,6 +55,9 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
         <p>
           On my own time I tinker in the open. <a class="whole" href={proj("ODII")}>ODII</a> is a Python library,
           CLI, and local UI for running, evaluating, and exporting object detectors,{" "}
+          <a class="whole" href={proj("Iris Companion")}>Iris Companion</a> is a tiny animated SVG housemate for
+          GitHub profile READMEs that cheers when you ship (see it live on{" "}
+          <a href="https://github.com/GirinChutia/GirinChutia">my profile</a>),{" "}
           <a href={proj("Stable Diffusion LoRA")}>Stable Diffusion fine-tuning</a> covers Dreambooth and LoRA from
           dataset prep to generation, and <a class="whole" href={proj("SAM-ONNX")}>SAM-ONNX</a> runs Segment Anything
           through ONNX Runtime with minimal dependencies.
@@ -197,12 +200,15 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
   }
   @media (min-width: 40rem) {
     .shots {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: start;
       margin-top: var(--s-2);
     }
   }
   @media (min-width: 56rem) {
+    .shots {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
     .hero {
       min-height: 34rem;
       align-content: start; /* the name stays put when the code opens */
