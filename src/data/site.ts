@@ -215,7 +215,7 @@ export const featuredProjects = [
     alt: "Iris Companion mascot waving hello beside the Iris name",
     summary:
       "Tiny animated SVG housemate for GitHub profile READMEs that cheers when you merge PRs, start a repo, or get a star.",
-    demoHref: "https://github.com/GirinChutia/GirinChutia",
+    demoHref: "https://github.com/GirinChutia",
     demoLabel: "See it live on my profile",
   },
   {
