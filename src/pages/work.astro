@@ -24,7 +24,8 @@ import { work, tools } from "../data/site";
                 <p class="summary">{it.summary}</p>
                 {it.link && (
                   <p class="meta press">
-                    Press: <a href={it.link.href}>{it.link.label}</a>
+                    {it.link.prefix && <>{it.link.prefix}: </>}
+                    <a href={it.link.href}>{it.link.label}</a>
                   </p>
                 )}
                 <p class="meta stack">{it.stack}</p>

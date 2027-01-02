@@ -22,7 +22,7 @@ export interface WorkItem {
   highlights: Highlight[];
   summary: string;
   stack: string;
-  link?: { label: string; href: string };
+  link?: { prefix?: string; label: string; href: string };
 }
 
 export interface WorkGroup {
@@ -93,6 +93,7 @@ export const work: WorkGroup[] = [
           "AI & computer vision system for real-time defect detection & segmentation with inpainting anonymization, GAN synthetics, INT8 pruning, and active learning.",
         stack: "YOLOX · SAM · INT8 · SageMaker Pipelines · MLflow",
         link: {
+          prefix: "Press",
           label: "GE Aerospace & Waygate Technologies JTD announcement",
           href: "https://www.geaerospace.com/news/press-releases/services/ge-aerospace-waygate-technologies-sign-joint-technology-development",
         },
@@ -105,6 +106,20 @@ export const work: WorkGroup[] = [
         summary:
           "Defect detection and measurement with a Streamlit dashboard for statistical summaries and batch processing.",
         stack: "Segmentation · Color masking · Contour analysis · Streamlit",
+      },
+      {
+        title: "iDORAN & Pre-Sales PoCs",
+        subtitle: "HCL Technologies, Document Intelligence",
+        icon: "file",
+        highlights: [{ text: "Document intelligence", accent: true }, { text: "Customer acquisition PoCs" }],
+        summary:
+          "Developed document-intelligence solutions on HCL's iDORAN platform and built multiple customer-facing PoCs that helped win new accounts.",
+        stack: "Document AI · OCR · Computer Vision · Python",
+        link: {
+          prefix: "Product",
+          label: "HCLTech iDORAN",
+          href: "https://www.hcltech.com/idoran",
+        },
       },
       {
         title: "Brand Checks",
