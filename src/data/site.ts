@@ -59,7 +59,7 @@ export const work: WorkGroup[] = [
         stack: "Codex app-server · MCP · FastAPI",
       },
       {
-        title: "Ford Present",
+        title: "Ford Present : Enterprise Presentation Automation Platform",
         icon: "slides",
         highlights: [
           { text: "2K+ MAU", accent: true },
