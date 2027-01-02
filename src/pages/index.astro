@@ -33,12 +33,14 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
       <section class="part">
         <h2>Work</h2>
         <p>
-          I’m a Senior ML Engineer at Ford Motor Company in Chennai, building production agentic systems. That
-          includes Ford Present (2K+ monthly users, 5K+ decks a month), Insights Studio for the Product Concepting
-          team, and Ford’s first approved AI imagery for Parts &amp; Accessories in North America. Before that I
-          spent almost five years at HCL Technologies as a Senior Technical Lead, embedded with Baker Hughes on
-          real-time aircraft-engine inspection that runs at over 30 FPS on the edge.
-          <em class="aside">The <a href="/work/">work page</a> has the details.</em>
+          I'm a Senior ML Engineer at Ford Motor Company in Chennai, building production agentic systems and
+          generative media pipelines. My projects include Insights Studio, a tool for Ford's Advanced Product
+          Concepting team to run deep research, ideate product concepts, find gaps, and suggest improvements. I've
+          also worked on an AI image generation tool behind Ford's first approved AI imagery for Parts &amp;
+          Accessories in North America, and on Ford Present (2K+ monthly users, 5K+ decks a month). Before Ford, I
+          spent almost five years at HCL Technologies as a Senior Technical Lead, consulting for Baker Hughes on
+          real-time aircraft-engine inspection at over 30 FPS on the edge.
+          <em class="aside">Details on the <a href="/work/">work page</a>.</em>
         </p>
         <ul class="margin">
           {work.map((w) => <li>{w.org}<span class="meta">{w.dates}</span></li>)}
@@ -48,12 +50,12 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
       <section class="part">
         <h2>Research</h2>
         <p>
-          I like work that ends up on paper too. My team’s writer verification work is published in Springer
-          LNEE (2nd nationally at NCVPRIPG). I hold a published patent on instance segmentation of densely packed
-          objects and worked on capsule-endoscopy abnormality detection (mean AUC 0.98). At IEEE iSES I shrank a
-          radar CNN 12× with quantization-aware training. I also placed 6th of 2,100+ at the BMW SORDI.ai
-          hackathon.
-          <em class="aside">More on the <a href="/research/">research page</a>.</em>
+          I also publish and compete in computer vision. After placing 2nd nationally at NCVPRIPG, I published my
+          writer verification paper in Springer LNEE, and I hold a published patent on instance segmentation of
+          densely packed objects. Earlier work includes capsule-endoscopy abnormality detection (0.98 mean AUC), a
+          radar CNN compressed 12× via quantization-aware training at IEEE iSES, and a 6th-place finish out of 2,100+
+          in the BMW SORDI.ai hackathon.
+          <em class="aside">Full list on the <a href="/research/">research page</a>.</em>
         </p>
         <ul class="margin">
           {papers.map((p) => <li><a href={p.href}>{p.title}</a><span class="meta">{p.venue}</span></li>)}
@@ -63,17 +65,15 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
       <section class="part">
         <h2>Projects</h2>
         <p>
-          On my own time I tinker in the open. <a class="whole" href={proj("ODII")}>ODII</a> is a Python library,
-          CLI, and local UI for running, evaluating, and exporting object detectors,{" "}
-          <a class="whole" href={proj("tracky")}>tracky</a> is an ultra-fast multi-object tracker written in Rust with a
-          Python API,{" "}
-          <a class="whole" href={proj("Iris Companion")}>Iris Companion</a> is a tiny animated SVG housemate for
-          GitHub profile READMEs that cheers when you ship (see it live on{" "}
-          <a href="https://github.com/GirinChutia">my profile</a>),{" "}
-          <a href={proj("Stable Diffusion LoRA")}>Stable Diffusion fine-tuning</a> covers Dreambooth and LoRA from
-          dataset prep to generation, and <a class="whole" href={proj("SAM-ONNX")}>SAM-ONNX</a> runs Segment Anything
-          through ONNX Runtime with minimal dependencies.
-          <em class="aside">The rest lives on the <a href="/projects/">projects page</a>.</em>
+          I maintain a handful of open-source vision and ML repositories. <a class="whole" href={proj("ODII")}>ODII</a>{" "}
+          is a Python library, CLI, and local UI for object-detector inference and export;{" "}
+          <a class="whole" href={proj("tracky")}>tracky</a> is an ultra-fast multi-object tracker written in Rust with
+          a Python API. I also built <a class="whole" href={proj("Iris Companion")}>Iris Companion</a> (an animated
+          SVG mascot for GitHub profiles, live on <a href="https://github.com/GirinChutia">mine</a>), a{" "}
+          <a href={proj("Stable Diffusion LoRA")}>Dreambooth and LoRA fine-tuning</a> workflow for Stable Diffusion,
+          and <a class="whole" href={proj("SAM-ONNX")}>SAM-ONNX</a> for running Segment Anything with minimal
+          dependencies.
+          <em class="aside">More on the <a href="/projects/">projects page</a>.</em>
         </p>
         <ul class="shots">
           {featuredProjects.map((p) => (
@@ -97,17 +97,17 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
         <p>
           {latest ? (
             <>
-              I write notes on what I learn along the way. The latest is{" "}
+              I write technical notes on computer vision, evaluations, and agentic systems, most recently{" "}
               <a href={`/writing/${latest.id}/`}>{latest.data.title}</a>.
             </>
           ) : (
             <>
-              I’m writing notes on agentic systems, evaluations and production computer vision. The first posts are
-              coming soon.
+              I write technical notes on computer vision, evaluations, and agentic systems; the first posts are coming
+              soon.
             </>
           )}
           <em class="aside">
-            Everything is on the <a href="/writing/">writing page</a>.
+            See the <a href="/writing/">writing page</a> for all posts.
           </em>
         </p>
       </section>
@@ -115,8 +115,9 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
       <section class="part hello">
         <h2>Hello</h2>
         <p>
-          So yeah, that’s me. If something here sounds like what you’re working on, write to me at <a href={`mailto:${site.email}`}><strong>{site.email}</strong></a>. You can also grab my <a href={site.cv}>CV</a>, find me on <a href={site.linkedin}>LinkedIn</a>, or browse my code on <a href={site.github}>GitHub</a>.
-          <em class="aside">Don’t be shy about reaching out.</em>
+          Working on something related? Write to <a href={`mailto:${site.email}`}><strong>{site.email}</strong></a>,
+          grab my <a href={site.cv}>CV</a>, or find me on <a href={site.linkedin}>LinkedIn</a> and{" "}
+          <a href={site.github}>GitHub</a>.
         </p>
       </section>
     </div>
@@ -154,7 +155,7 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
     align-items: center;
     gap: 0.42rem;
     font-family: var(--sans);
-    font-size: 0.85rem;
+    font-size: 0.83rem;
     color: var(--muted);
     text-decoration: none;
     padding-block: 0.25rem;
@@ -203,12 +204,11 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
   }
   .part .aside {
     display: block;
-    margin-top: 0.5rem;
+    margin-top: 0.75rem;
+    font-size: 1rem;
     font-style: italic;
   }
   .hello > p {
-    font-size: var(--fs-lede);
-    line-height: 1.45;
     color: var(--ink);
   }
   .hello strong {
@@ -264,7 +264,7 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
   }
   .shot-title {
     font-style: italic;
-    font-size: 0.98rem;
+    font-size: 1rem;
     line-height: 1.3;
     color: var(--ink);
     transition: color 0.2s;
@@ -290,9 +290,6 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
     }
     .shots li:nth-child(n + 3) {
       grid-column: span 2;
-    }
-    .shots li:nth-child(-n + 2) .shot-title {
-      font-size: 1.05rem;
     }
   }
   @media (min-width: 56rem) {
