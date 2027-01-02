@@ -7,7 +7,7 @@ import { featuredProjects, archiveProjects } from "../data/site";
 const [lead, ...rest] = featuredProjects;
 ---
 
-<Base title="Projects" description="Open-source projects by Girin Chutia: ODII, Iris Companion, Stable Diffusion LoRA, SAM-ONNX and more.">
+<Base title="Projects" description="Open-source projects by Girin Chutia: ODII, tracky, Iris Companion, Stable Diffusion LoRA, SAM-ONNX and more.">
   <div class="wrap">
     <PageHead title="Projects" dek="Small open-source things I built to understand how they work." />
 
@@ -116,7 +116,7 @@ const [lead, ...rest] = featuredProjects;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-3);
   }
-  .feat-rest .thumb { margin-bottom: var(--s-1); }
+  .feat-rest .thumb { max-width: none; margin-bottom: var(--s-1); }
 
   .body { max-width: 30rem; }
   .proj h3 { font-size: 1.45rem; margin: 0 0 0.4rem; }
@@ -137,7 +137,7 @@ const [lead, ...rest] = featuredProjects;
   }
   @media (min-width: 56rem) {
     .lead { grid-template-columns: minmax(0, 32rem) minmax(0, 1fr); column-gap: var(--s-3); }
-    .feat-rest { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s-2); }
+    .feat-rest { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-3); }
   }
   @media (max-width: 55.99rem) {
     .sec { padding: var(--s-3) 0; }

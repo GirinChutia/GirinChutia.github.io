@@ -208,6 +208,15 @@ export const featuredProjects = [
       "Python library, CLI, and local UI for running, tiling, tracking, evaluating, and exporting object detectors across PyTorch and ONNX.",
   },
   {
+    title: "tracky",
+    tag: "Rust · Python",
+    href: "https://github.com/GirinChutia/tracky",
+    image: "/projects/tracky.png",
+    alt: "tracky multi-object tracking logo and wordmark",
+    summary:
+      "Ultra-fast multi-object tracker in Rust with a Python API. Includes 10+ tracker presets, with support for rotated boxes, camera motion compensation, and ReID.",
+  },
+  {
     title: "Iris Companion",
     tag: "Python · SVG",
     href: "https://github.com/GirinChutia/iris-companion",
