@@ -33,13 +33,19 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
       <section class="part">
         <h2>Work</h2>
         <p>
-          I'm a Senior ML Engineer at Ford Motor Company in Chennai, building production agentic systems and
-          generative media pipelines. My projects include Insights Studio, a tool for Ford's Advanced Product
-          Concepting team to run deep research, ideate product concepts, find gaps, and suggest improvements. I've
-          also worked on an AI image generation tool behind Ford's first approved AI imagery for Parts &amp;
-          Accessories in North America, and on Ford Present (2K+ monthly users, 5K+ decks a month). Before Ford, I
-          spent almost five years at HCL Technologies as a Senior Technical Lead, consulting for Baker Hughes on
-          real-time aircraft-engine inspection at over 30 FPS on the edge.
+          I'm a Senior ML Engineer at <a href="https://www.ford.com/">Ford Motor Company</a> in Chennai, building
+          production agentic systems and generative media pipelines. My projects include Insights Studio, a tool for
+          Ford's Advanced Product Concepting team to run deep research, ideate product concepts, find gaps, and suggest
+          improvements. I've also worked on an AI image generation tool behind Ford's first approved AI imagery for
+          Parts &amp; Accessories in North America, and on Ford Present (2K+ monthly users, 5K+ decks a month). Before
+          Ford, I spent almost five years at <a href="https://www.hcltech.com/">HCL Technologies</a> as a Senior
+          Technical Lead, consulting for <a href="https://www.bakerhughes.com/">Baker Hughes</a> (Waygate
+          Technologies) on real-time aircraft-engine inspection at over 30 FPS on the edge. I was a core member of the
+          development team on their{" "}
+          <a href="https://www.geaerospace.com/news/press-releases/services/ge-aerospace-waygate-technologies-sign-joint-technology-development">
+            joint program with GE Aerospace
+          </a>
+          .
           <em class="aside">Details on the <a href="/work/">work page</a>.</em>
         </p>
         <ul class="margin">
@@ -198,6 +204,19 @@ const proj = (t: string) => featuredProjects.find((p) => p.title === t)!.href;
     line-height: 1.6;
     max-width: 37rem;
     margin: 0;
+  }
+  .part > p > a {
+    color: var(--ink);
+    font-weight: 550;
+    text-decoration: none;
+  }
+  .part > p > a:hover,
+  .part > p > a:focus-visible {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--mark);
+    text-decoration-thickness: 0.1em;
+    text-underline-offset: 0.18em;
   }
   .whole {
     white-space: nowrap;

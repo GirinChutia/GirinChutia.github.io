@@ -22,6 +22,7 @@ export interface WorkItem {
   highlights: Highlight[];
   summary: string;
   stack: string;
+  link?: { label: string; href: string };
 }
 
 export interface WorkGroup {
@@ -91,6 +92,10 @@ export const work: WorkGroup[] = [
         summary:
           "AI & computer vision system for real-time defect detection & segmentation with inpainting anonymization, GAN synthetics, INT8 pruning, and active learning.",
         stack: "YOLOX · SAM · INT8 · SageMaker Pipelines · MLflow",
+        link: {
+          label: "GE Aerospace & Waygate Technologies JTD announcement",
+          href: "https://www.geaerospace.com/news/press-releases/services/ge-aerospace-waygate-technologies-sign-joint-technology-development",
+        },
       },
       {
         title: "Rail Bearing Inspection",

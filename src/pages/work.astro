@@ -22,6 +22,11 @@ import { work, tools } from "../data/site";
                 <h3>{it.title.replace(" : ", "\u00a0: ")}</h3>
                 {it.subtitle && <p class="meta">{it.subtitle}</p>}
                 <p class="summary">{it.summary}</p>
+                {it.link && (
+                  <p class="meta press">
+                    Press: <a href={it.link.href}>{it.link.label}</a>
+                  </p>
+                )}
                 <p class="meta stack">{it.stack}</p>
               </div>
               <ul class="results">
@@ -64,6 +69,7 @@ import { work, tools } from "../data/site";
 <style>
   .role { margin: 0.35rem 0 0.5rem; color: var(--body); }
   header .meta { margin: 0; }
+  .entry .press { margin-top: 0.5rem; }
   .entry .stack { margin-top: 0.7rem; }
   .tool-row {
     list-style: none; margin: 0; padding: 0.2rem 0 0;
